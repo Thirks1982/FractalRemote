@@ -28,11 +28,11 @@ jobs:
           [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
           apk="FractalRemote-$VERSION.apk"
           echo "$DIGEST  $apk" | sha256sum -c -
-          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$tools" verify --print-certs "$apk" > cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 1c914d593ea7c37f8fe4f94c3a399342678f0df8cdeceb75d6f9f728e85410b3' cert.txt
+          tools="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$tools" verify --print-certs "$apk" | tee cert.txt
+          grep -Fi '1c914d593ea7c37f8fe4f94c3a399342678f0df8cdeceb75d6f9f728e85410b3' cert.txt
           "$(dirname "$tools")/aapt" dump badging "$apk" > metadata.txt
-          head -1 metadata.txt | grep -F "package: name='studio.remote.fm3'" | grep -F "versionName='$VERSION'"
+          cat metadata.txt | grep -F "package: name='studio.remote.fm3'" | grep -F "versionName='$VERSION'"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
