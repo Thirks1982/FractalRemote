@@ -2,9 +2,24 @@
 
 Control a Fractal Audio FM3 from an Android phone or tablet over Bluetooth MIDI or USB MIDI. Switch scenes, toggle effects and follow your rig on a single screen during a gig.
 
-**0.14.1 · Experimental Android build · Android 8 or later**
+**0.15.0 · Experimental Android build · Android 8 or later**
 
 Developed with the FM3 Mk II Turbo. The app runs offline without an account. This is an independent project with no affiliation with Fractal Audio Systems.
+
+## Install and update
+
+[Download the latest APK](https://github.com/Thirks1982/FractalRemote/releases/latest) while signed into GitHub with repository access. Install 0.15.0 manually to get the updater. Future versions are available under **Set up → Updates**.
+
+- **GitHub** opens the latest release in your signed-in browser or GitHub app.
+- **Check now** with a fine-grained GitHub token checks the latest stable release and offers a direct download. Grant only Contents read access to this repository. Leave the field blank to use the browser. The app keeps the token in memory for the request and never stores it on disk.
+- Android asks you to approve installation. If prompted to allow installs from this app, return to **Updates → Install saved** after granting permission.
+
+Updates are manual. MIDI controls and local presets work offline. Avoid installing updates during a performance.
+
+### Publishing a compatible build
+
+Increment the Android version code and version name, update the version labels and build with the same private signing key. Publish a stable GitHub release tagged `vX.Y.Z` with an asset named `FractalRemote-X.Y.Z.apk`. The app checks package identity, version and signer. Never publish the keystore. GitHub Actions debug artifacts use temporary keys and cannot upgrade the distributed APK.
+
 
 ## On stage
 

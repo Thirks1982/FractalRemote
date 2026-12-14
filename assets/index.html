@@ -1,0 +1,2784 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fractal Remote</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--g:#acfa72;--line:#303339;--dim:#a4a8b2}
+body{background:#101114;color:#fafafa;font:15px system-ui,sans-serif;margin:auto;max-width:1350px;display:flex;flex-direction:column;height:100vh}
+button,select,input{font:inherit;color:inherit;background:#212329;border:1px solid var(--line);border-radius:11px;min-height:44px;padding:0 12px;min-width:0}
+button{font-weight:600;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}button:disabled{opacity:.35}
+header,nav,.row,.bar,.seg{display:flex;align-items:center;gap:9px}
+header{padding:0 18px;height:62px;flex:none;font-size:18px;font-weight:750;letter-spacing:-.6px;border-bottom:1px solid #24262b}
+svg{width:22px;height:22px;vertical-align:middle;flex:none}
+header svg{color:var(--g);width:29px;height:30px}
+.sp{flex:1;min-width:0}
+#badge{font-size:12px;border-radius:30px;color:var(--g);background:#1d2920;border-color:#32442d;min-height:32px}
+main{overflow:auto;flex:1;padding:16px;display:flex;flex-direction:column;gap:16px}
+nav{padding:8px 4px;border-top:1px solid var(--line);background:#15161a;gap:0}
+nav button{background:none;border:0;flex:1;font-size:11px;color:var(--dim);padding:3px}
+nav svg{display:block;margin:0 auto 4px}
+.on,.active{color:var(--g)}
+small,.label{font-size:11px;font-weight:650;letter-spacing:1.3px;color:var(--dim);text-transform:uppercase}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,5.8vw,34px);letter-spacing:-.8px}h2{font-size:18px}
+p{color:var(--dim);font-size:14px;line-height:1.55}
+.bar{gap:6px}.bar button{padding:0;width:42px}
+.plain{background:none;border:none;padding:0 5px}
+.star{color:#ffd067}
+.seg{padding:4px;background:#090a0c;border-radius:13px;gap:4px}
+.seg button{flex:1;border:0;background:none;color:var(--dim);min-height:38px;font-size:14px;padding:0 6px}
+.seg .active{color:white;background:#303239;box-shadow:0 2px 6px #0005}
+.grid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;min-height:360px}
+.tile{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:12px 14px;text-align:left;background:linear-gradient(115deg,#181a20 0%,transparent 145%),var(--shade);border:1px solid var(--shade);border-radius:15px;font-size:clamp(16px,2.5vw,24px);line-height:1.13}
+.tile b{font:700 14px monospace;letter-spacing:1px;color:var(--c)}
+.tile.active{background:var(--c);color:#101414;border-color:transparent}
+.active b{color:inherit}
+.tile .wave{position:absolute;right:-2px;top:1%;width:68%;height:75%;color:var(--c);opacity:.42;z-index:-1}
+.active .wave{color:#19310a;opacity:.45}
+.tile .check{position:absolute;right:10px;top:10px;background:#101414;color:var(--c);border-radius:50%;width:21px;height:21px;text-align:center;font-size:15px}
+.panel,.item{background:#1a1c21;border:1px solid #2b2e34;border-radius:15px;padding:15px}
+.panel{display:grid;gap:14px}
+.item{padding:5px 10px;display:flex;align-items:center;margin:6px 0}
+.item.active{background:#202d21;border-color:#435d38}
+.item .sp{text-align:left;padding:6px}
+.item p{font-size:12px;font-weight:400}
+.list{overflow:auto;min-height:170px;flex:1}
+input[type=range]{width:100%;accent-color:var(--g);margin:0;padding:0;min-height:32px}
+.fx{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.fx button{min-height:74px}
+.on{background:#203020;border-color:#608448}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#eee;color:#111;border-radius:12px;padding:12px;width:max-content;max-width:90%;pointer-events:none}
+#toast:empty{display:none}
+@media(min-width:670px),(orientation:landscape) and (min-width:540px){
+.grid,.fx{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{min-height:215px}
+main{padding:22px 28px}header{padding:0 28px}.tile{padding:18px}.tile b{font-size:18px}
+.params{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px}
+}
+@media(max-height:550px){header{height:42px}main{gap:6px;padding:6px 12px}.tile{padding:8px}.grid{min-height:148px;gap:6px}nav{padding:0}nav svg{display:inline;margin:0 4px}h1{font-size:19px}.bar small{display:none}.tile .wave{height:55%}}
+#stageBtn{font-size:13px;min-height:34px;padding:0 10px}
+body.full header,body.full nav{display:none}
+body.full main{padding:clamp(8px,1.6vw,24px);gap:clamp(8px,1.7vh,18px)}
+.tools{display:flex;align-items:center;gap:7px;font-size:14px}
+.tools button{padding:0 10px}
+.tools small{color:var(--g)}
+.rack,.switches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,.8vw,12px);flex:1;grid-auto-rows:1fr}
+.rack{min-height:160px}
+.stomp{display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;padding:4px 0;font-size:clamp(11px,1.35vw,18px);color:#a6aab6;background:linear-gradient(#202228,#15171b)}
+.stomp svg{height:clamp(22px,4.2vh,44px);width:auto;color:var(--c);opacity:.5}
+.stomp em{font:700 10px monospace;letter-spacing:1px}
+.stomp.lit{border-color:var(--c);color:var(--c);background:linear-gradient(140deg,#ffffff0d,#08090cbb),var(--tone);box-shadow:inset 0 0 0 1px var(--c)}
+.lit svg{opacity:1}
+.stageTitle{display:flex;align-items:center;gap:10px}
+.stageTitle h1{font-size:clamp(20px,4vw,54px);line-height:1.08}
+.stageTitle strong{font:700 clamp(18px,3vw,40px) monospace;color:var(--g)}
+.stageTitle button{padding:0;width:46px}
+.amp{display:flex;gap:10px;min-height:104px;flex:1.2}
+.head{flex:1;display:flex;align-items:center;position:relative;isolation:isolate;overflow:hidden;padding:0 3%;border:5px solid #2b2c31;border-radius:14px;background:#101012;box-shadow:inset 0 1px 7px #000,0 1px 0 #515153}
+.head:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a0a0cf5,#0a0a0ca8 45%,transparent 80%),radial-gradient(#0004 42%,#171619 45%,#080809 67%);background-size:auto,8px 8px;z-index:-1}
+.valves{position:absolute;right:5%;height:63%;width:45%;display:flex;justify-content:space-around;z-index:-2}
+.valves i{width:17%;border-radius:40% 40% 16% 16%;background:linear-gradient(90deg,#2e1512,#914021,#ffd990,#f83,#582613);box-shadow:0 0 24px #ff690999;border-block:9px solid #462c23}
+.head b{font-size:clamp(26px,5vw,78px);letter-spacing:-1px;display:block;line-height:1.1}
+.head small{color:var(--c)}
+.beat{width:20%;min-width:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:0}
+.beat b{font:700 clamp(25px,4vw,55px) monospace}
+.beat small{font-size:10px}
+.beat i{width:9px;height:9px;border-radius:50%;background:var(--g);animation:pulse var(--period) infinite}
+@keyframes pulse{0%{opacity:1;box-shadow:0 0 12px var(--g)}45%,100%{opacity:.15}}
+.switches{min-height:168px;flex:1.25}
+.switches .tile{padding:9px;font-size:clamp(13px,1.55vw,22px)}
+.switches .check{width:16px;height:16px;top:6px;right:6px;font-size:12px}
+.switches .wave{top:12%;height:52%}
+.route{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 20px;padding:2px 0}
+.route>div{position:relative}
+.route button{width:100%;min-height:88px}
+.route span{position:absolute;top:50%;left:100%;width:20px;text-align:center;transform:translateY(-50%);color:var(--g)}
+.route .down span{top:100%;left:50%;transform:translateX(-50%);line-height:26px}
+.route .left span{left:auto;right:100%}
+.route .fixed{display:grid;place-content:center;gap:4px;background:#202329}
+.route .fixed small{font-size:10px}
+.tune{margin:auto;width:min(100%,680px);text-align:center;display:grid;gap:16px}
+#note{font-size:clamp(62px,14vh,128px);line-height:1}
+.meter{height:56px;background:repeating-linear-gradient(90deg,#565961 0 1px,transparent 1px 5%);position:relative;margin:0 6px}
+.meter:before{content:"";position:absolute;left:47%;width:6%;height:100%;background:#acfa7230;border-inline:1px solid var(--g)}
+#needle{position:absolute;top:-4px;height:64px;width:4px;border-radius:3px;transform:translateX(-50%);background:currentColor;transition:left .08s}
+@media(min-width:700px), (orientation:landscape) and (min-width:560px){
+.rack,.switches{grid-template-columns:repeat(8,minmax(0,1fr));min-height:94px}
+.tools{font-size:16px}.tools button{padding:0 18px}
+.route{max-width:900px;width:100%;margin:auto}
+}
+@media(max-height:540px){
+body.full main{gap:5px;padding:5px 10px}
+.rack,.switches{min-height:64px}
+.tools button,.stageTitle button{min-height:34px;font-size:13px}
+.stageTitle h1{font-size:24px}.amp{min-height:63px}
+.stomp{font-size:11px;padding:1px}.stomp em{font-size:9px}
+.head b{font-size:29px}.beat{gap:1px}.beat b{font-size:24px}
+.switches .tile{padding:6px;font-size:12px}.switches b{font-size:13px}
+.tune{gap:6px}.tune .panel{gap:5px;padding:8px}
+}
+@media(max-width:460px){
+header{font-size:15px;padding:0 9px;gap:6px}
+header svg{width:22px}
+.tools{gap:5px;font-size:12px}.tools button{padding:0 8px}.tools small{font-size:10px;letter-spacing:0}
+.switches .tile{padding:7px;font-size:12px}.switches b{font-size:12px}
+.stageTitle{gap:6px}.stageTitle button{width:37px}
+}
+[data-block]{position:relative;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.channel{position:absolute!important;right:5px!important;top:5px!important;left:auto!important;transform:none!important;border-radius:5px;background:#080b10;color:#fff!important;font:700 12px/19px monospace;width:19px!important;text-align:center}
+.stomp .channel{color:var(--c)!important}
+.stomp em{font-size:10px}
+#channels{background:#191b20;color:white;border:1px solid #404349;border-radius:20px;width:min(94%,490px);padding:18px;max-height:94vh}
+#channels::backdrop{background:#06080bc9}
+#channels p,.options{margin:12px 0}
+.options{display:grid;gap:8px}
+.options button{text-align:left;display:flex;align-items:center;gap:14px;min-height:56px}
+.options b{border-radius:8px;background:#0d0f12;padding:8px 12px;color:var(--g)}
+.options span{flex:1}
+.head{text-align:left;cursor:pointer}
+.head .channel{top:8px!important;right:9px!important}
+.head .model{font-size:clamp(12px,1.8vw,22px);color:#eee}
+.loopBody{display:grid;gap:15px;margin:auto;width:min(100%,820px);text-align:center}
+.loopPads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.loopPads button{min-height:clamp(55px,12vh,125px);font-size:clamp(13px,2vw,24px);padding:4px;opacity:1}
+#loopState{font-size:clamp(28px,7vw,82px);font-weight:750;letter-spacing:-1px}
+@media(max-width:500px),(max-height:540px){
+.channel{top:2px!important;right:2px!important;font:700 10px/15px monospace;width:15px!important}
+.tools button{padding:0 6px}
+.head .model{font-size:11px}
+.head b{font-size:23px}
+.head{border-width:2px}
+}
+.rack.discovered{grid-template-columns:repeat(auto-fit,minmax(min(80px,22%),1fr));grid-auto-rows:minmax(78px,1fr);overflow-y:auto;align-content:start}
+.statusRead{grid-column:1/-1;align-self:center;text-align:center}
+.stageTitle h1 small{display:block;font-size:10px;margin-bottom:2px}
+.stageTitle h1,.head b,.tile{overflow-wrap:anywhere}
+@media(min-width:700px){.rack.discovered{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}}
+@media(max-height:540px){.rack.discovered{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));grid-auto-rows:minmax(62px,1fr)}.stageTitle h1 small{display:none}}
+main.boardPage{padding:12px 14px 0;gap:10px}
+.boardPage .bar h1{font-size:clamp(18px,4vw,28px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.boardTools{display:flex;align-items:center;gap:8px}
+.boardTools select{flex:1;color:var(--g);font-weight:650}
+.boardTools button{padding:0 10px}
+.boardList{flex:1;overflow:auto;min-height:180px;scrollbar-width:thin;overscroll-behavior:contain;padding:1px 2px 12px}
+.pedalGrid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(132px,1fr)}
+.unit{position:relative;isolation:isolate;border-radius:16px;box-shadow:0 4px 0 #050608,0 6px 8px #0006;background:#27292e}
+.face{width:100%;height:100%;border-radius:inherit;padding:12px;display:flex;flex-direction:column;align-items:stretch;gap:6px;text-align:left;box-shadow:inset 0 1px #ffffff21,inset 0 -4px #0004;color:#e5e6ec;background:linear-gradient(155deg,#34373e,#1c1e23);border:1px solid #454851}
+.engaged .face{background:linear-gradient(145deg,var(--tone),transparent 88%),#181a1e;border-color:var(--c);color:white}
+.unit .face:active{transform:translateY(2px)}
+.unit .type{display:flex;align-items:center;gap:6px;font-size:clamp(14px,2vw,20px);padding-right:34px;min-height:26px;line-height:1.1;overflow-wrap:anywhere}
+.unit .type svg{color:var(--c);width:19px}
+.unit .modelText{font-weight:500;font-size:13px;line-height:1.15;color:#c8cbd2;overflow-wrap:anywhere}
+.engaged .modelText{color:#fff}
+.unit .port{position:absolute;right:3px;top:3px;min-height:42px;width:42px;padding:0;border:0;background:transparent}
+.port b{background:#111317;color:var(--c);border:1px solid #ffffff26;border-radius:8px;padding:4px 8px;font:700 15px monospace}
+.rail{display:flex;align-items:center;gap:7px;border-top:1px solid #ffffff20;margin-top:auto;padding-top:8px;font:700 11px monospace;letter-spacing:1px;color:#bbbfc8}
+.rail i{width:9px;height:9px;border:1px solid #030405;border-radius:50%;background:#111217;box-shadow:0 1px 0 #fff3}
+.engaged .rail{color:var(--c)}
+.engaged .rail i{background:var(--c);box-shadow:0 0 10px var(--c);border-color:#fff6}
+.rail strong{margin-left:auto;width:32px;height:32px;border:2px solid #0c0d10;border-radius:50%;background:radial-gradient(circle,#d2d4d7 0%,#9da1a8 44%,#666b73 48%,#e5e7ed 52%,#272b31 59%,transparent 63%),conic-gradient(#858995,#fff,#535960,#e5e8eb,#858995);box-shadow:0 3px 3px #000a}
+.pinMark{font-size:12px;color:#ffda7c}
+.boardFoot{display:flex;gap:6px;padding-bottom:8px}
+.boardFoot button{flex:1;font-size:13px;padding:0 4px}
+.organize{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.organize button{min-width:44px;padding:0 6px}
+.boardHelp{font-size:12px;line-height:1.3}
+@media(min-width:620px){.pedalGrid{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(154px,1fr)}main.boardPage{padding:16px 22px 0}}
+@media(min-width:840px){.pedalGrid{grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(164px,1fr)}.face{padding:16px}.rail strong{width:42px;height:42px}.unit .modelText{font-size:16px}}
+@media(max-width:360px){.boardTools button{padding:0 6px;font-size:13px}.face{padding:10px 8px}.unit .type svg{display:none}.rail{letter-spacing:0}.pedalGrid{gap:9px}}
+@media(max-height:550px){main.boardPage{padding:4px 10px;gap:5px}.pedalGrid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(114px,1fr)}.boardList{min-height:130px}.boardFoot{padding:0}.boardFoot button,.boardTools>*{min-height:36px}.face{padding:9px}.unit .type{font-size:14px}.unit .type svg{display:none}.rail strong{width:26px;height:26px}.rail{padding-top:4px}}
+#gear{background:#191b20;color:white;width:min(94%,540px);padding:16px;border:1px solid #474953;border-radius:18px;max-height:94dvh}
+#gear[open]{display:flex;flex-direction:column;gap:10px}
+#gear::backdrop{background:#050608cd}
+#gear h2{margin:0;font-size:21px}
+#catalog{overflow:auto;min-height:90px}
+#match,.entry{line-height:1.4;font-size:13px;color:var(--g)}
+.entry{display:flex;gap:12px;align-items:center;border-top:1px solid #393c41;padding:14px 0}
+.entry p{color:#bbc0cc;margin:5px 0}
+.entry b{color:white;font-size:16px}
+img.gearArt{width:84px;height:72px;object-fit:contain;align-self:center;filter:drop-shadow(0 3px 2px #0007)}
+.rack .stomp .gearArt{height:clamp(25px,5.6vh,64px);width:auto;max-width:70%}
+.face .gearArt{width:100%;height:clamp(102px,14vh,162px)}
+.unit:not(.engaged) .gearArt{opacity:.76}
+.modelText span,.options span span{display:block;color:#afb5c2;font-size:12px;margin-top:3px}
+.options .gearArt{width:54px;height:60px}
+.options button{gap:8px;overflow-wrap:anywhere}
+/* The image is cropped inside the Stage button only. */
+.head{container-type:size;align-items:flex-end;padding:0;border:1px solid #47484e;box-shadow:0 2px 6px #0006}
+.head .gearArt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% var(--focus,50%);transform:scale(1.085);filter:none;z-index:-2}
+.head.photo:after{background:linear-gradient(0deg,#050507f5,transparent 65%),linear-gradient(39deg,#060609eb,#07080b66 36%,transparent 66%)}
+.head .caption{padding:clamp(10px,5cqw,28px);width:100%;text-shadow:0 2px 5px #000}
+.head .caption small{display:flex;gap:8px;align-items:center;font:800 clamp(10px,2cqw,15px) system-ui;letter-spacing:1.6px;text-transform:uppercase}
+.head .caption small:before{content:"";width:20px;height:3px;border-radius:4px;background:var(--c);box-shadow:0 0 9px var(--c)}
+.head .caption b{font-size:clamp(25px,min(12cqw,23cqh),62px);line-height:1.04;margin:5px 0;letter-spacing:-.04em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.head .model{font-size:clamp(12px,2.7cqw,19px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#e4e4eb}
+.head .channel{font:800 14px/27px monospace;top:10px!important;right:10px!important;width:30px!important;background:#0c0d11df;border:1px solid #ffffff4a;color:var(--c)!important;border-radius:8px}
+@container (max-height:165px){
+ .head .caption{padding:10px 14px}
+ .head .caption small{font-size:10px}
+ .head .caption b{font-size:clamp(22px,21cqh,32px);margin:3px 0}
+ .head .model{font-size:12px}
+}
+@container (max-height:118px){
+ .head .caption{padding:6px 46px 6px 12px}
+ .head .caption b{white-space:nowrap;text-overflow:ellipsis;display:block;font-size:clamp(18px,24cqh,26px)}
+ .head .channel{top:5px!important;right:5px!important}
+}
+@container (max-height:75px){
+ .head .caption{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 10px}
+ .head .caption b{margin:0}
+ .head .model{grid-column:1/-1}
+}
+@container (min-aspect-ratio: 2/1){
+ .head.photo .gearArt{object-position:50% var(--wide-focus)}
+ .head.photo:after{background:linear-gradient(90deg,#06060afc,#07080b91 28%,transparent 65%),linear-gradient(0deg,#07080b80,transparent 48%)}
+ .head .caption{padding:clamp(9px,9cqh,24px) 5%}
+}
+@container (min-aspect-ratio: 3/1){
+ .head .caption{padding-left:3%;padding-right:50px}
+ .head .caption b{display:block;white-space:nowrap;text-overflow:ellipsis}
+}
+@container (min-height:166px) and (max-height:220px){
+ .head .caption{padding-block:12px}
+ .head .caption b{font-size:min(12cqw,21cqh)}
+}
+.head .model{overflow-wrap:anywhere}
+@media(max-width:370px){.boardFoot button{font-size:11px;padding:0}.options .gearArt{width:32px}}
+@media(max-height:550px){.face .gearArt{height:46px}#gear[open]{display:block}#gear>*{margin-bottom:7px}#gear input{width:100%}}
+.rack .stomp:not(.lit) img{opacity:.58}
+#portrait{background:radial-gradient(ellipse at center,#30333a,#17181d 78%);color:white;border:1px solid #474953;border-radius:18px;width:min(94%,510px);max-height:94dvh;padding:20px}
+#portrait::backdrop{background:#06080bec}
+#portrait h2{font-size:20px;margin:0}
+#portrait strong{color:var(--g)}
+#portrait .gearArt{display:block;width:100%;height:min(48dvh,395px);margin:24px auto;filter:drop-shadow(0 9px 8px #0009)}
+.enlarge{position:relative;width:32%;padding:6px;background:#111318}
+.enlarge .gearArt{width:100%;height:102px}
+.enlarge::after{content:'↗';position:absolute;bottom:2px;right:5px;font-size:14px;color:#bec1ca}
+.entry .sp{overflow-wrap:anywhere}
+#portrait [hidden]{display:none}
+#portrait .gearArt{height:min(29dvh,260px);margin:14px auto}
+#portrait p{font-size:14px;line-height:1.4;margin:10px 0 15px}
+#portrait #artNote{font-size:13px;color:#bfc3cd}
+#portrait button{font-size:14px}
+#promptTools{border-top:1px solid #44474e}
+#promptTools summary{padding:16px 0;color:var(--g);font-weight:650;cursor:pointer}
+#promptTools textarea{display:block;width:100%;font:14px/1.45 system-ui;padding:12px;border:1px solid #45484f;background:#101115;color:white;border-radius:10px;margin-bottom:10px}
+#finishes{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0;margin:0;border:0;min-width:0}
+#finishes legend{padding:0 0 8px;font-weight:650;font-size:14px}
+#finishes label{position:relative;cursor:pointer}
+#finishes input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+#finishes span{display:grid;place-items:center;min-height:44px;border:1px solid #41444d;background:#23252b;border-radius:10px;font-size:14px;font-weight:600}
+#finishes input:checked+span{background:#253421;border-color:#90ce67;color:var(--g)}
+#finishes input:focus-visible+span{outline:2px solid white}
+#portrait #finishHint{margin:10px 0 12px;font-size:13px;color:#cad0d9}
+#portrait:has(#promptTools[open]) .gearArt{height:110px}
+#artView .gearArt{object-fit:contain}
+#portrait button.on{background:#253421;border-color:#526748}
+@media(max-width:365px){#portrait{padding:12px}#portrait button{padding:0 8px}}
+.branch{display:inline-block;color:#9fdaff;font:800 16px monospace;margin-right:4px}
+.stomp .branch{position:absolute;top:4px;left:6px}
+.rack.discovered{grid-auto-rows:minmax(64px,1fr);align-content:stretch}
+@media(min-width:850px){.rack.discovered{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}}
+.rack.discovered .stomp{min-height:0}
+.rack.discovered .stomp .gearArt{height:clamp(21px,4vh,48px);min-height:0}
+.rack.discovered:has(>:nth-child(9)) .stomp{font-size:clamp(11px,1.15vw,16px);padding:2px}
+.rack.discovered:has(>:nth-child(9)) .stomp :is(img,svg){max-height:48%}
+.liveFlow{display:flex;align-items:center;gap:18px;overflow:auto;padding:15px 0}
+.liveFlow>div{min-width:110px;position:relative;text-align:center}
+.liveFlow>div+div:before{content:'→';position:absolute;left:-16px;top:50%;color:var(--g)}
+.flowCell{background:#21252c;border:1px solid #424750;padding:14px 4px;border-radius:10px;margin-top:8px;font-weight:650}
+.flowCell small{display:block;margin-top:6px}
+#stageStatus.warn,.waitBlocks{color:#ffcb79}
+.waitBlocks{font-size:13px}
+.loopPads button:disabled{opacity:.55}
+#hideCab{appearance:none;min-height:28px;width:50px;padding:3px;margin:8px 0;border-radius:20px;background:#484c55;cursor:pointer}
+#hideCab:before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:white}
+#hideCab:checked{background:var(--g)}
+#hideCab:checked:before{transform:translateX(22px);background:#182117}
+#orderHint{font-size:11px;letter-spacing:.5px;color:var(--dim);margin:0 0 7px;display:block}
+.amp{position:relative}
+#stageProgress{position:absolute;z-index:2;bottom:0;left:1%;right:21%;background:#42454c;height:5px;border-radius:6px;overflow:hidden;pointer-events:none}
+#stageProgress i{display:block;width:var(--progress);background:var(--lc);height:100%}
+#loopMini{position:relative;overflow:hidden;min-width:60px;padding:0 6px}
+#loopMini i,#position i{display:block;background:var(--lc,var(--g));width:var(--progress,0%);height:100%}
+#loopMini i{position:absolute;bottom:0;left:0;height:4px}
+#loopMini span{display:block;font-size:10px;color:var(--lc);font-variant-numeric:tabular-nums}
+#position{border-radius:5px;overflow:hidden;height:12px;background:#32343b;margin:12px 0}
+#clockFace{font-variant-numeric:tabular-nums;letter-spacing:1px;font-size:clamp(15px,3vw,26px)}
+.loopPads{grid-template-columns:repeat(4,1fr)}
+.loopPads button:nth-child(-n+2){grid-column:span 2;font-size:clamp(18px,3vw,28px)}
+.loopPads button:first-child{color:#ff899f;border-color:#8c4456}
+.loopPads button:first-child.on{background:#ff899f;color:#13070a}
+.loopPads button:nth-child(2){border-color:#669846}
+.loopBody{gap:10px}
+@media(max-height:500px){.loopBody{gap:5px}.loopPads button{min-height:44px}#loopState{font-size:23px}#position{margin:5px 0;height:6px}.loopBody p{margin:2px}}
+#planner{background:#1a1c21;color:white;border:1px solid #35373e;border-radius:18px;padding:20px;width:min(94%,460px);max-height:92vh}
+#planner::backdrop{background:#000b}
+#planner label{display:block;margin:15px 0;color:#ccd0da}
+#planner select,#planner input:not([type=checkbox]),#planner>button,#prepBar{width:100%;margin-top:7px}
+#planner input[type=checkbox]{width:20px;vertical-align:middle;accent-color:var(--g)}
+#planner progress{accent-color:var(--g)}
+#planCount{color:var(--g)}
+.item .stamp{font-size:11px;display:block;color:var(--dim);font-weight:400}
+#trace{max-height:48vh;overflow:auto;user-select:text}
+.logTabs{margin:10px 0}.logTabs button{font-size:13px;padding:0 3px}
+.event{--ink:#ffbd60;margin:6px 0;border-left:4px solid var(--ink);border-radius:7px;background:#111318;padding:10px;font-size:14px;overflow-wrap:anywhere}
+.outgoing{--ink:#81baff;background:#152232}.incoming{--ink:#95f8ac;background:#13281f}
+.event b{color:var(--ink);letter-spacing:1px;font-size:12px}.event time{float:right;font:12px monospace;color:#c0c7d1}
+.event div{margin:6px 0}.event code{display:block;font-size:12px;color:#aab2bd}.event strong{color:#ffbb74;font-size:12px}
+</style>
+<header><svg viewBox="0 0 30 30" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M3 13v4M9 8v14M15 3v24M21 9v12M27 13v4"/></svg><span class="sp">Fractal Remote</span><button id="stageBtn" onclick="go(5)">Stage</button><button id="badge" onclick="go(4)"></button></header>
+<dialog id="channels"></dialog><dialog id="planner"></dialog><dialog id="gear" aria-label="Gear library"></dialog><dialog id="portrait" aria-label="Equipment close-up"></dialog><main></main><nav></nav><div id="toast" role="status"></div>
+<script src="fm3.js"></script><script src="import.js"></script><script>
+const $=s=>document.querySelector(s), main=$('main'), num=n=>String(n).padStart(3,'0')
+const paths=['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2','M6 2h12v20H6zM10 6h.1M14 6h.1M10 15a2 2 0 1 0 4 0a2 2 0 1 0-4 0','M4 3v7m0 4v7M12 3v12m0 4v2M20 3v2m0 4v12M2 12h4M10 17h4M18 7h4','M22 12a10 10 0 1 0-20 0a10 10 0 1 0 20 0M6 12h.2M8 8h.2M12 6h.2M16 8h.2M18 12h.2M10 21v-4h4v4','M15 6l-6 6 6 6','M9 6l6 6-6 6']
+const icon=i=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[i]}"/></svg>`
+const colors=['acfa72','6abaff','ffae5e','da90ff','58e4da','ff819e','f4d55f','aa9aff']
+const names=['Deluxe Clean','Tweed Breakup','Silver Sky','Golden Hour','Texas Blues','Glass House','Bassman 59','Prince Tone','Plexi 50W','Plexi 100W','Brit 800 FM3','Hipower','USA Mk IV','USA IIC+','Recto 1','Recto 2','Euro Blue','Velvet Drive','Jazz 120','AC Bright','Studio Lead','Sunset Strip','Echo Park','Night Swim']
+const scenes=['Clean','Crunch','Rhythm','Lead','Shimmer','Solo boost','Mod FX','Ambient']
+const effects=['Drive','Chorus','Delay','Reverb','Compressor','Phaser','Flanger','Pitch']
+function restore(){try{return JSON.parse(localStorage.getItem('rig1'))}catch(e){return null}}
+const load=()=>restore()||{p:10,s:0,fav:[2,8,10,17],ed:{},fx:{},map:{},ch:1,cc:34}
+let data=load(),page=0,bank=data.p>>3,tiles=0,filter=0,expert=0,learn=-1,profile=0,query='',timer,output='',input='',live=false,last='',tap=0,bpm=120
+function save(){try{localStorage.setItem('rig1',JSON.stringify(data))}catch(e){notice('Storage unavailable · changes are temporary')}}
+function go(i){
+ if(i!==2)arranging=false
+ if(i===2)pinnedOnly=false
+ if(namesJob?.fn===13&&i!==1)stopNames()
+ stopHold()
+ if(i===5||i===2||i===6)refresh()
+ if([0,2,5,6].includes(i)&&online()&&!check&&!namesJob&&Date.now()-lastActive>1200)checkLink('watch')
+ if(i===8||i===6)boardOrigin=page===2?2:5
+ if(![5,8].includes(i))loopArmed=false
+ if(i===8){loopCheck=Date.now();askFM3(15,0,127);refresh(120)}
+
+ if(i===7){
+  previous=page;pressed=null;lastStream=0;ignoreUntil=0;stopNames()
+  if(check?.kind==='watch')resetCheck()
+ }
+ if(page===7&&i!==7){clearTimeout(expiry);if(requested&&live)Rig.tunerPower(false);requested=false;pressed=null}
+ page=i;learn=-1;bank=data.p>>3;main.scrollTop=0;render()}
+function notice(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2600)}
+const presetLabels={...data.fm3Names},sceneLabels={}
+// Only one indexed name request is outstanding. An indexed reply must never
+// select a preset or a scene. Active scene state comes from function 0x0C.
+let namesJob=null,nameTimer,summary='',lastIndex=-1,lastIndexTime=0
+const decoded=(d,start)=>String.fromCharCode(...d.slice(start,start+32)).split('\0')[0].replace(/[^ -~]/g,'').trim()
+function syncUI(){
+ const b=$('#syncButton')
+ if(!b)return
+ const running=namesJob?.fn===13
+ b.disabled=!online()||!!check
+ b.textContent=running?'Stop '+namesJob.done+'/512':'Quick all'
+ $('#syncProgress').textContent=running?namesJob.done+' / 512':summary||Object.keys(presetLabels).length+' cached'
+}
+function saveNames(){
+ data.fm3Names={...presetLabels}
+ save()
+}
+function stopNames(reason=''){
+ clearTimeout(nameTimer)
+ const old=namesJob
+ namesJob=null
+ if(old?.fn===13){
+  summary=reason||'Stopped · '+old.done+' read'
+  saveNames()
+  if(page===1&&$('.list'))rows()
+ }
+ syncUI()
+}
+function startNames(fn,preset){
+ if(!online()||check)return
+ stopNames()
+ const ids=fn===13?Array.from({length:512},(_,i)=>i):[0,1,2,3,4,5,6,7]
+ const task=namesJob={fn,preset,ids,done:0,failed:0,consecutive:0,tries:0}
+ syncUI()
+ function next(){
+  if(namesJob!==task)return
+  if(!online()||document.hidden){stopNames();return}
+  if(!ids.length||task.consecutive>=3){
+   stopNames(task.done===512?'512 synced':task.done+' read · incomplete')
+   if(fn===14&&[0,2,5].includes(page)&&!held&&!sheet.open)render()
+   return
+  }
+  task.waiting=true
+  if(fn===13){
+   lastIndex=ids[0];lastIndexTime=Date.now()
+   askFM3(13,ids[0],1)
+  }else askFM3(14,0,ids[0])
+  nameTimer=setTimeout(()=>{
+   if(namesJob!==task)return
+   task.waiting=false
+   if(++task.tries>=2){task.tries=0;task.failed++;task.consecutive++;ids.shift()}
+   next()
+  },750)
+ }
+ task.next=next
+ nameTimer=setTimeout(next,120)
+}
+function indexedReply(fn,d){
+ const t=namesJob
+ if(!t||!t.waiting||fn!==t.fn)return
+ const id=fn===13?d[0]+128*d[1]:d[0]
+ if(id!==t.ids[0]||d.length<(fn===13?3:2))return
+ clearTimeout(nameTimer)
+ t.waiting=false;t.tries=0;t.consecutive=0;t.done++;t.ids.shift()
+ if(fn===13){
+  presetLabels[id]=decoded(d,2)
+  const item=$('#preset'+id)
+  if(item)item.textContent=presetLabels[id]||'Preset '+num(id)
+  if(t.done%16===0)saveNames()
+ }else sceneLabels[t.preset+'-'+id]=decoded(d,1)
+ syncUI()
+ nameTimer=setTimeout(t.next,65)
+}
+function syncPresets(){
+ if(namesJob?.fn===13)stopNames()
+ else startNames(13)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopNames()})
+
+let link='MIDI OUT',details='',tx='',rx='',readTimers=[],check=null
+function resetCheck(){
+ stopNames()
+ readTimers.forEach(clearTimeout);readTimers=[];check=null;link='MIDI OUT';details=''
+}
+function clearLink(){
+ if(prep)prep.lost=true
+ resetCheck();tx=rx='';activeSlot=null;activeName='';lastActive=0;invalidate()
+ summary='';for(const k in sceneLabels)delete sceneLabels[k]
+}
+function showLink(){
+ syncUI()
+ $('#badge').textContent=live?'● '+link:'● Demo'
+ if($('#linkInfo'))$('#linkInfo').textContent=[details,tx,rx].filter(Boolean).join('\n')||'No test yet'
+ if($('#stageStatus')){
+  $('#stageStatus').textContent=lastKnown()?(cachedPreview?'Cached':'Last known'):live?link:'● Demo'
+  $('#stageStatus').classList.toggle('warn',!!lastKnown())
+ }
+}
+function wrote(s,a,b){
+ if(!live)return
+ if(s)tx='Android sent · Ch '+((s&15)+1)+(s>=192?' · PC '+a:' · CC '+a+' = '+b)
+ else if(a===39)tx='Android sent · FM3 SysEx preset '+num(b)
+ else if(a===12&&b!==127)tx='Android sent · SysEx scene '+(b+1)
+ else if(!tx)tx='Android sent · FM3 read request'
+ showLink()
+}
+function toggleOutput(){
+ invalidate();clearLink();live=!live;sent={};render()
+ if(live)checkLink()
+}
+function checkLink(kind='',target=-1,delay=0){
+ resetCheck()
+ if(!live)return
+ if(!online()){
+  details='No return port. Check the MIDI IN light on the FM3.'
+  showLink();return
+ }
+ if(kind!=='watch'){link='Checking';details='Reading FM3 preset and scene…'}
+ const job=check={kind,target,targetPending:kind==='scene',via:directPreset()?'FM3 SysEx':'Program Change'}
+ if(Date.now()-lastIndexTime<500)delay=Math.max(delay,500)
+ showLink()
+ function later(fn,ms){readTimers.push(setTimeout(()=>{if(check===job&&online())fn()},delay+ms))}
+ later(()=>{job.started=true;askFM3(13)},0)
+ later(()=>{if(job.started){job.sceneRequested=true;askFM3(12,0,127)}},120)
+ later(()=>{if(job.started&&job.s==null){job.fallback=true;askFM3(14,0,127)}},620)
+ if(kind==='preset')later(()=>{
+  if(job.p===target)return
+  // A slow preset load can report the previous slot. Repeat only reads.
+  job.started=true;job.secondRead=true;job.p=null;job.s=null;job.title='';job.fallback=false
+  job.sceneRequested=false
+  askFM3(13)
+ },700)
+ if(kind==='preset'){
+  later(()=>{if(!job.sceneRequested){job.sceneRequested=true;askFM3(12,0,127)}},840)
+  later(()=>{if(job.s==null){job.fallback=true;askFM3(14,0,127)}},1300)
+ }
+ later(()=>finishRead(job),2100)
+}
+function readReport(fn,d){
+ const job=check
+ if(!job?.started)return
+ if(fn===13&&d.length>=3){
+  const p=d[0]+128*d[1]
+  if(p>511||job.p!=null)return
+  job.p=p;job.name=decoded(d,2)
+  if(presetLabels[p]!==job.name){presetLabels[p]=job.name;saveNames()}
+  if(job.kind==='preset'&&p!==job.target&&!job.secondRead){
+   job.started=false
+   return
+  }
+ }else if(job.sceneRequested&&d.length&&d[0]<8&&(fn===12||(fn===14&&job.fallback))){
+  job.s=d[0]
+  if(fn===14)job.title=decoded(d,1)
+ }
+ if(job.p==null||job.s==null)return
+ if(job.kind==='scene'&&job.s!==job.target&&!job.retried){
+  job.retried=true;job.first=job.s;job.s=null;job.sceneRequested=false;job.fallback=false
+  readTimers.push(setTimeout(()=>{
+   if(check===job){job.sceneRequested=true;askFM3(12,0,127)}
+  },450))
+  return
+ }
+ finishRead(job)
+}
+function finishRead(job){
+ if(check!==job||!live)return
+ check=null
+ const {p,kind,target}=job,s=job.s??job.first
+ const changed=p!=null&&p!==data.p
+ const renamed=p!=null&&activeSlot===p&&activeName!==job.name
+ const dirty=changed||activeSlot!==p||activeName!==job.name||s!==data.s
+ if(p!=null){activeSlot=p;activeName=job.name;lastActive=Date.now()}
+ else if(Date.now()-lastActive>5000){activeSlot=null;activeName=''}
+ if(changed||renamed){invalidate();sent={};data.p=p;bank=p>>3}
+ if(s!=null){
+  if(s!==data.s){invalidate(true);sent={};data.s=s;previewScene()}
+  if(!changed&&!renamed&&s===data.s&&p===data.p)snapshot()
+  if(p!=null&&job.title)sceneLabels[key()]=job.title
+ }
+ const result=kind==='scene'?s:kind==='preset'?p:null
+ const mismatch=result!=null&&result!==target
+ link=mismatch?'Mismatch':p!=null&&s!=null?'Live':p!=null||s!=null?'Partial':'No reply'
+ details=mismatch?(kind==='scene'?'Requested scene '+(target+1)+' · FM3 returned '+(s+1)+(directScene()?' via SysEx. Check the FM3 screen.':'. Try FM3 SysEx in Set up.'):job.via+' · Requested '+num(target)+' · FM3 returned '+num(p)+(job.via==='FM3 SysEx'?'. Try Program Change.':'. Check MIDI channel and PC settings.')):
+  link==='Live'?'FM3 replied · '+new Date().toLocaleTimeString():
+  link==='Partial'?'Partial reply. Check MIDI return.':'No FM3 reply. Check both DIN plugs and watch the FM3 MIDI IN light.'
+ rx=[p!=null?'Preset '+num(p)+' '+(presetLabels[p]||''):'',s!=null?'Scene '+(s+1)+' '+(job.title||''):''].filter(Boolean).join(' · ')
+ if(mismatch)notice(details)
+ if([0,2,5,6].includes(page)&&!held&&!sheet.open&&(kind!=='watch'||dirty))render()
+ else if(page===1)rows()
+ showLink()
+ if(kind==='scene'||changed||renamed||!readAt||stale)refresh()
+ if(!data.performance&&page!==7&&kind!=='scene'&&p!=null&&s!=null&&(!['scene','watch'].includes(kind)||changed||Array.from({length:8},(_,i)=>i).some(i=>sceneLabels[p+'-'+i]===undefined)))startNames(14,p)
+}
+function sceneTitle(i){
+ return live?safe(sceneLabels[data.p+'-'+i]||stored(data.p)?.labels[i]||'Scene '+(i+1)):scenes[i]
+}
+const nameOf=i=>live?safe(presetLabels[i]||'Preset '+num(i)):names[i]||'Slot '+num(i)
+const key=()=>data.p+'-'+data.s
+function midi(type,a,b=0){if(live){trace("TX",type,type===192?[a,data.ch]:[a,b,data.ch]);Rig.send(type+data.ch-1,a,b)}}
+function directPreset(){
+ return data.presetMode==='sx'||(data.presetMode!=='pc'&&online()&&!!window.Rig?.recallPreset)
+}
+function preset(i){
+ if(!Number.isInteger(i)||i<0||i>511)return
+ if(live&&directPreset()&&(!online()||!window.Rig?.recallPreset)){
+  notice('Connect the return port or choose Program Change');return
+ }
+ invalidate();sent={};data.p=i;data.s=0;bank=i>>3
+ if(live){
+  previewScene()
+  stopNames()
+  if(directPreset()){trace("TX",39,[i]);Rig.recallPreset(i)}
+  else{midi(176,0,i>>7);midi(192,i%128)}
+  checkLink('preset',i,550)
+  refresh(950)
+ }
+ render()
+}
+function directScene(){return data.sceneMode==='sx'||(data.sceneMode!=='cc'&&online())}
+// Per-preset snapshots come only from real status replies. Never cycle scenes
+// to populate them. A cached board is display-only until the next status.
+const sceneCache=new Map()
+let cachedPreview=false,ignoreBlocksUntil=0,sceneRetry
+function snapshot(){
+ if(live&&readAt&&!stale&&!check?.targetPending&&!Object.keys(awaiting).length)
+  sceneCache.set(data.s,JSON.parse(JSON.stringify(blocks)))
+}
+function previewScene(){
+ if(!live)return
+ const saved=stored(data.p)?.states[data.s]
+ if(saved&&!sceneCache.has(data.s))sceneCache.set(data.s,unpackBlocks(saved))
+ if(!sceneCache.has(data.s))return
+ if(!readAt)readAt=Date.now()
+ blocks=JSON.parse(JSON.stringify(sceneCache.get(data.s)))
+ restoreGrid()
+ cachedPreview=stale=true
+}
+function scene(i){
+ quietUntil=Date.now()+450
+ if(live&&directScene()&&!online()){notice('SysEx needs a return port. Select CC instead.');return}
+ invalidate(true);sent={};data.s=i;previewScene()
+ if(live&&directScene())askFM3(12,0,i)
+ else midi(176,data.cc,i)
+ if(live){
+  // Prioritise the short status dump over names, model and layout reads.
+  ignoreBlocksUntil=Date.now()+55
+  refresh(65)
+  sceneRetry=setTimeout(()=>{if(stale||!readAt)refresh()},310)
+  checkLink('scene',i,135)
+ }
+ render()}
+function star(i){let a=data.fav;a.includes(i)?a.splice(a.indexOf(i),1):a.push(i);render()}
+const fav=i=>`<button aria-label="Favourite ${num(i)}" class="plain ${data.fav.includes(i)?'star':''}" style="font-size:25px" onclick="star(${i})">${data.fav.includes(i)?'★':'☆'}</button>`
+const seg=(arr,n,field)=>`<div class="seg">${arr.map((a,i)=>`<button class="${i===n?'active':''}" onclick="${field}=${i};render()">${a}</button>`).join('')}</div>`
+const arrows=(a,b)=>`<button aria-label="Previous" onclick="${a}">${icon(5)}</button><button aria-label="Next" onclick="${b}">${icon(6)}</button>`
+function title(){return `<div class="bar"><div class="sp"><small>FM3 MK II TURBO · ${num(data.p)}</small><h1>${titleName()}</h1></div>${fav(data.p)}${arrows('preset((data.p+511)%512)','preset((data.p+1)%512)')}</div>`}
+function wave(i){
+ let d=''
+ for(let j=0;j<7;j++){
+  for(let x=0;x<=125;x+=2){
+   const y=32+j*3+Math.sin(x*(.065+i*.012)+j*.24+i)*Math.min(26,x*.34)*Math.sin(x*.039+i)
+   d+=(x?'L':'M')+x+' '+y.toFixed(1)
+  }
+ }
+ return `<svg class="wave" viewBox="0 0 124 84" preserveAspectRatio="none"><path stroke="currentColor" stroke-width=".9" fill="none" d="${d}"/></svg>`
+}
+function gig(){
+ return title()+seg(['Scenes','Presets'],tiles,'tiles')+(tiles?`<div class="bar"><small class="sp">Bank ${num(bank*8)} – ${num(bank*8+7)}</small>${arrows('bank=(bank+63)%64;render()','bank=(bank+1)%64;render()')}</div>`:'')+
+ '<div class="grid">'+colors.map((c,i)=>{
+ let p=bank*8+i,active=tiles?p===data.p:i===data.s
+ return `<button style="--c:#${c};--shade:#${c}55" class="tile ${active?'active':''}" aria-pressed="${active}" onclick="${tiles?'preset('+p+')':'scene('+i+')'}">${wave(i)}<b>${tiles?num(p):'0'+(i+1)}</b>${active?'<span class="check">✓</span>':''}${tiles?nameOf(p):sceneTitle(i)}</button>`
+ }).join('')+'</div>'
+}
+// Preparation owns the return port exclusively. Only one read is in flight.
+// Earlier versions cached the routing enum and unverified first drive entry.
+if(!data.delayModelV6){
+ for(const [slot,l] of Object.entries(data.pedalLayouts||{})){
+  if(!slot.startsWith('fm3'))continue
+  for(const [k,v] of Object.entries(l.models||{})){
+   const id=Number(k.split('-')[0])
+   if((id>=70&&id<=73)||(id>=118&&id<=121&&/^rat distortion$/i.test(v)))delete l.models[k]
+  }
+ }
+ data.delayModelV6=true
+}
+data.performance??=true
+data.firstUser??=384
+data.prepared??={}
+const prefs=data.syncPrefs??={scope:'fav',depth:2,from:384,to:399,custom:'',skip:true}
+const planner=$('#planner')
+let prep=null,receiver=null
+const slots=Array.from({length:512},(_,i)=>i)
+const scopes={fav:'Favourites only',user:'User presets',factory:'Factory presets',current:'Current preset',range:'Custom range',custom:'Selected numbers',all:'All presets'}
+function targets(o){
+ const custom=o.custom.trim().split(/[,\s]+/).filter(x=>/^\d{1,3}$/.test(x)).map(Number)
+ return slots.filter(p=>({fav:data.fav.includes(p),user:p>=data.firstUser,factory:p<data.firstUser,current:p===data.p,range:p>=o.from&&p<=o.to,custom:custom.includes(p),all:true})[o.scope])
+}
+function stored(p){
+ const x=data.prepared[p]
+ return x&&x.title===presetLabels[p]?x:null
+}
+function todo(o){
+ return targets(o).filter(p=>!o.skip||(o.depth===0?presetLabels[p]===undefined:(stored(p)?.depth||0)<o.depth))
+}
+function plan(p){
+ if(prep)return
+ if(!planner.open)planner.showModal()
+ const o=p==null?prefs:{...prefs,scope:'custom',custom:String(p),skip:false,depth:2}
+ planner.settings=o
+ drawPlan()
+}
+function drawPlan(){
+ const o=planner.settings
+ const options=(values,k)=>Object.entries(values).map(([v,t])=>'<option value="'+v+'" '+(String(o[k])===v?'selected':'')+'>'+t+'</option>').join('')
+ planner.innerHTML=`<div class="row"><h2 class="sp">Preset Sync</h2><button onclick="planner.close()">Close</button></div>
+ <label>Selection<select data-pref="scope">${options(scopes,'scope')}</select></label>
+ ${o.scope==='range'?'<div class="row">From <input type="number" min="0" max="511" data-pref="from" value="'+o.from+'"> to <input type="number" min="0" max="511" data-pref="to" value="'+o.to+'"></div>':''}
+ ${o.scope==='custom'?'<label>Preset numbers, separated by commas<input data-pref="custom" placeholder="010, 017, 395"></label>':''}
+ <label>Sync depth<select data-pref="depth">${options(['Quick · preset names','Standard · scenes, blocks & flow','Deep · all eight pedal states'],'depth')}</select></label>
+ <label class="row"><input type="checkbox" data-pref="skip" ${o.skip?'checked':''}>Skip already synced presets</label>
+ <p>${o.depth?'Changes sounds. Save edits and mute the rig before starting. Keep the app open.':'Reads names without switching sounds.'}</p>
+ <p id="planCount"></p>
+ <button class="on" id="begin" onclick="beginSync(planner.settings)">Start sync</button>
+ <button onclick="beginSync({...prefs,scope:'fav',depth:2,skip:true})">Sync missing favourites (${todo({...prefs,scope:'fav',depth:2,skip:true}).length})</button>
+ ${data.resumeSync?.list.length?'<button onclick="beginSync(data.resumeSync.options,data.resumeSync.list)">Resume · '+data.resumeSync.list.length+' left</button>':''}
+ <p>${online()?'':'Enable MIDI output and a return port in Set up.'}</p>`
+ if(o.scope==='custom')planner.querySelector('[data-pref=custom]').value=o.custom
+ function count(){
+  const a=todo(o)
+  $('#planCount').textContent=a.length+' to sync · '+targets(o).length+' selected'+(a.length?' · '+a.slice(0,6).map(num).join(', ')+(a.length>6?' …':''):'')
+  $('#begin').disabled=!online()||!a.length
+ }
+ count()
+ for(const el of planner.querySelectorAll('[data-pref]'))el.oninput=()=>{
+  const k=el.dataset.pref
+  o[k]=k==='skip'?el.checked:k==='custom'?el.value.replace(/[^0-9, ]/g,''):k==='scope'?el.value:Math.max(0,Math.min(511,Math.trunc(+el.value)))
+  if(k==='custom')el.value=o[k]
+  save();if(k==='scope'||k==='depth')drawPlan();else count()
+ }
+}
+const waitMs=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+function guard(){
+ if(!online()||prep.lost||(!prep.restoring&&(prep.stop||document.hidden)))throw Error('Stopped')
+}
+async function queryOne(fn,id,v,match,timeout=1000){
+ for(let n=0;n<(prep.lab?1:2);n++){
+  guard()
+  const d=await new Promise(resolve=>{
+   const timer=setTimeout(()=>resolve(null),timeout)
+   receiver=(f,d)=>{if(f===(fn===25?1:fn)&&match(d)){clearTimeout(timer);resolve(d)}}
+   askFM3(fn,id,v)
+  })
+  receiver=null;guard()
+  if(d){await waitMs(55);guard();return d}
+ }
+ throw Error('No matching reply · '+fn.toString(16))
+}
+const slotOf=d=>d[0]+128*d[1]
+const currentRead=p=>queryOne(13,0,0,d=>d.length>=3&&slotOf(d)<512&&(p==null||slotOf(d)===p))
+const sceneRead=s=>queryOne(12,0,127,d=>d.length===1&&d[0]<8&&(s==null||s===d[0]))
+async function recallForSync(p){
+ guard()
+ if(directPreset()){trace("TX",39,[p]);Rig.recallPreset(p)}
+ else{midi(176,0,p>>7);midi(192,p%128)}
+ await waitMs(650)
+ return currentRead(p)
+}
+async function selectForSync(s){
+ guard()
+ if(directScene())askFM3(12,0,s)
+ else midi(176,data.cc,s)
+ await waitMs(220);await sceneRead(s)
+}
+function progressSync(msg){
+ $('#prepMsg').textContent=prep.done+' / '+prep.total+' complete · '+msg
+ $('#prepBar').value=prep.done
+}
+// Read only models present on the selected scenes. No additional channel writes.
+async function collectModels(x){
+ for(const i of Object.keys(blocks).map(Number)){
+  const ch=channel(i),k=gearKey(i,ch)
+  if(ch==null||typeIds[i]==null||x.attempted.has(k))continue
+  guard()
+  x.attempted.add(k)
+  prep.model={i,x,k}
+  try{
+   readName(i)
+   const end=Date.now()+(i===8?2300:850)
+   while(!x.models[k]&&!prep.ambiguous&&Date.now()<end){await waitMs(60);guard()}
+  }finally{
+   prep.ambiguous=false;prep.model=null;delete pending[i]
+   if(i===8)cancelAmpRead()
+  }
+ }
+}
+async function prepareSlot(p,o){
+ const j=prep
+ progressSync(num(p)+' · Reading preset')
+ if(!o.depth){
+  const d=await queryOne(13,p,1,d=>d.length>2&&slotOf(d)===p)
+  presetLabels[p]=decoded(d,2);return
+ }
+ j.changed=true
+ const title=decoded(await recallForSync(p),2)
+ presetLabels[p]=title
+ known={}
+ const x={title,labels:[],states:{},models:{},attempted:new Set(),depth:0,time:Date.now()}
+ for(let s=0;s<8;s++){
+  progressSync(num(p)+' · '+title+' · Name '+(s+1)+' / 8')
+  x.labels.push(decoded(await queryOne(14,0,s,d=>d.length>1&&d[0]===s),1))
+ }
+ const first=(await sceneRead())[0]
+ for(const s of o.depth===2?[0,1,2,3,4,5,6,7]:[first]){
+  progressSync(num(p)+' · '+title+' · Scene '+(s+1)+' / 8')
+  if(o.depth===2)await selectForSync(s)
+  const d=await queryOne(19,0,0,d=>d.length>0&&d.length%3===0)
+  await sceneRead(s)
+  x.states[s]=d
+  blocks=unpackBlocks(d)
+  if(!Object.keys(blocks).length)throw Error('No supported blocks')
+  if(o.depth===2)await collectModels(x)
+  if(!data.performance&&!x.grid){
+   try{
+    const cells=decodeGrid(await queryOne(1,0,46,d=>d.length>=582,1700))
+    if(cells.length)x.grid={name:title,signature:Object.keys(blocks).join(),cells:cells.map(({path,...c})=>c)}
+   }catch(e){guard()}
+  }
+ }
+ await currentRead(p)
+ x.depth=x.grid||data.performance?o.depth:0
+ delete x.attempted
+ data.prepared[p]=x
+ const l=data.pedalLayouts['fm3'+p]??={pins:[],order:[]}
+ if(o.depth===2){l.models={...(l.cacheTitle===title?l.models:{}),...x.models};l.cacheTitle=title}
+ delete x.models
+ if(x.grid)l.grid=x.grid
+ else if(!data.performance)delete l.grid
+ for(let i=0;i<8;i++)sceneLabels[p+'-'+i]=x.labels[i]
+ return !data.performance&&!x.grid
+}
+async function beginSync(options,resume){
+ if(prep||!online()||scanning)return
+ const o={...options},list=resume?[...resume]:todo(o)
+ if(!resume&&data.resumeSync?.list.length&&!confirm('Replace the unfinished sync queue? Completed presets will be kept.'))return
+ if(!list.length){$('#planCount').textContent='Nothing left to sync';return}
+ if(o.depth&&!confirm('This recalls '+list.length+' presets'+(o.depth===2?' and switches scenes':'')+'. Save unsaved edits and mute your rig. Do not operate the FM3 during sync. Restore will be attempted afterwards.'))return
+ resetCheck();invalidate()
+ const j=prep={done:0,partial:0,total:list.length}
+ data.resumeSync={options:o,list};save()
+ planner.innerHTML='<h2>Preset Sync</h2><progress id="prepBar" value="0" max="'+list.length+'"></progress><p id="prepMsg">Checking MIDI…</p><button onclick="prep.stop=true">Pause &amp; restore</button><button onclick="prep.stop=prep.cancel=true">Cancel</button>'
+ let original,scene0,message=''
+ try{
+  await waitMs(300)
+  if(o.depth){
+   original=slotOf(await currentRead());scene0=(await sceneRead())[0]
+   if(o.scope==='current'&&original!==list[0])throw Error('Current preset changed. Refresh before syncing')
+  }
+  while(list.length){
+   guard()
+   if(await prepareSlot(list[0],o))j.partial++
+   j.done++;list.shift();saveNames()
+  }
+ }catch(e){message=e.message+' · '}
+ finally{
+  receiver=null
+  if(j.changed){
+   j.restoring=true
+   progressSync('Restoring '+num(original)+' · Scene '+(scene0+1))
+   try{await recallForSync(original);await selectForSync(scene0);message+='Original restored · '}
+   catch{message+='Check FM3 manually · '+num(original)+' scene '+(scene0+1)+' · '}
+  }
+  if(!list.length||j.cancel)delete data.resumeSync
+  summary=message+j.done+' read'+(j.partial?' · '+j.partial+' missing routing':'')
+  prep=receiver=null;invalidate();saveNames()
+  planner.innerHTML='<h2>Preset Sync</h2><p></p><button onclick="planner.close()">Done</button>'
+  planner.querySelector('p').textContent=summary
+  if(page===1)rows()
+  if(o.depth&&online())checkLink()
+ }
+}
+planner.oncancel=e=>{if(prep)e.preventDefault()}
+function unpackBlocks(d){
+ const result={}
+ for(let j=0;j<d.length;j+=3){
+  const i=ids.indexOf(d[j]+128*d[j+1]),v=d[j+2],ch=(v>>1)&7,count=v>>4
+  if(i<0||count>4||(count&&ch>=count))continue
+  result[i]={ch:count?ch:undefined,count,on:!(v&1)}
+ }
+ return result
+}
+
+function library(){
+ return '<div class="row"><button class="on sp" onclick="plan()">Preset Sync</button><button onclick="importMenu()">Import</button>'+(live?'<button id="syncButton"  onclick="syncPresets()">Quick all</button><span id="syncProgress" hidden></span>':'')+'</div>'+seg(['All 512','Favourites','User '+data.firstUser+'+'],filter,'filter')+'<input type="search" placeholder="Search name or number" oninput="query=this.value;rows()"><div class="list"></div>'
+}
+function stamp(i){
+ const x=stored(i)
+ return x?(x.imported?'Imported':x.depth===2?'Deep':x.depth===1?'Standard':'Partial')+' · '+new Date(x.time).toLocaleDateString():i in presetLabels?'Names only':''
+}
+function rows(){
+ let html=''
+ for(let i=0;i<512;i++){
+  if((filter===1&&!data.fav.includes(i))||(filter===2&&i<data.firstUser)||!(num(i)+' '+nameOf(i)).toLowerCase().includes(query.toLowerCase()))continue
+  html+=`<div class="item ${data.p===i?'active':''}"><small>${num(i)}</small><button id="preset${i}" class="sp plain" onclick="tiles=0;preset(${i});go(0)">${live?nameOf(i):safe(presetLabels[i]||nameOf(i))}<span class="stamp">${stamp(i)}</span></button><button aria-label="Sync ${num(i)}" onclick="plan(${i})">↻</button>${fav(i)}</div>`
+ }
+ $('.list').innerHTML=html||'<p>No matching presets</p>'
+}
+
+let arranging=false,pinnedOnly=false
+data.pedalLayouts??={}
+function layout(){
+ const slot=(live?'fm3':'demo')+data.p
+ return data.pedalLayouts[slot]??={pins:[],order:[]}
+}
+// FM3 fn 01/2E. Remote strips F0, manufacturer, model and function.
+// Field layout from ForgeFX MIDI gridLayout.ts (FM3's 12 x 4 variant).
+let cachedGrid=false
+function restoreGrid(){
+ if(routing.length||activeSlot!==data.p)return
+ const g=layout().grid
+ if(g&&g.name===activeName&&g.signature===Object.keys(blocks).join()){
+  routing=g.cells;cachedGrid=true
+ }
+}
+let gridRetries=0,routing=[],gridUntil=0,gridAttempt=false,gridAfter=0,stale=false
+const gridBusy=()=>gridUntil>Date.now()
+const lastKnown=()=>live&&readAt&&(stale||Date.now()-readAt>4500)
+function requestGrid(){
+ if(!online()||!readAt||gridBusy()||ampRead?.until>Date.now()||Date.now()<gridAfter)return
+ gridUntil=Date.now()+2600;gridAttempt=true;gridRetries++
+ askFM3(1,0,46)
+ if(page===6)render()
+}
+function decodeGrid(d){
+ let bit=361*7+6
+ if(d.length*7<bit+48*32)return []
+ function bits(n){
+  let v=0
+  while(n--){v=2*v+((d[Math.floor(bit/7)]>>(6-bit%7))&1);bit++}
+  return v
+ }
+ const cells=[],seen=new Set()
+ let prev=[]
+ for(let col=0;col<12;col++){
+  const column=[]
+  for(let row=0;row<4;row++){
+   const id=bits(12);bits(4)
+   let type=bits(8)
+   const mask=bits(8)>>4
+   if(type!==64)type=0
+   if(!id&&!type)continue
+   if(!type&&(id>255||seen.has(id)))return []
+   if(!type)seen.add(id)
+   const parents=prev.filter(p=>mask&(1<<p.row))
+   const path=new Set([col*4+row])
+   for(const p of parents)for(const pos of p.path)path.add(pos)
+   const cell={id:type?null:id,col,row,path,parallel:false}
+   column.push(cell)
+   if(!type)cells.push(cell)
+  }
+  // Only flag branches sharing an upstream cable. Follow shunts too.
+  for(const a of column)for(const b of column){
+   if(a!==b&&[...a.path].some(pos=>b.path.has(pos)))a.parallel=true
+  }
+  prev=column
+ }
+ const active=Object.keys(blocks)
+ if(!active.length||!active.every(i=>seen.has(ids[i])))return []
+ // Reject a delayed reply containing extra supported blocks from another preset.
+ if(cells.some(c=>ids.includes(c.id)&&!blocks[ids.indexOf(c.id)]))return []
+ return cells
+}
+function acceptGrid(d){
+ if(!gridBusy())return
+ const cells=decodeGrid(d)
+ if(!cells.length&&d[0]!==46)return
+ gridUntil=0
+ if(cells.length){
+  routing=cells;gridRetries=0;cachedGrid=false
+  if(activeSlot===data.p){
+   layout().grid={name:activeName,signature:Object.keys(blocks).join(),cells:cells.map(({id,col,row,parallel})=>({id,col,row,parallel}))}
+   save()
+  }
+ }else trace('Grid mismatch',1,Object.keys(blocks).map(i=>ids[i]))
+ if([2,5,6].includes(page)&&!held&&!sheet.open)render()
+}
+function orderedBlocks(){
+ const list=Object.keys(blocks).map(Number).filter(i=>i!==8)
+ // No cable data: use a predictable pedalboard convention, never claim it is the grid.
+ const fallback=['Gate','Wah','Comp','Pitch','Drive','Cab','Graphic EQ','Param EQ','Filter','Phaser','Flanger','Chorus','Tremolo','Rotary','Volume','Delay','Multi Delay','Plex Delay','Reverb','Looper']
+ const rank=i=>routing.length?routing.findIndex(c=>c.id===ids[i]):fallback.indexOf(familyOf[i])
+ return list.sort((a,b)=>(rank(a)<0?99:rank(a))-(rank(b)<0?99:rank(b))||ids[a]-ids[b])
+}
+function orderSource(){
+ return layout().order.length?'Custom':routing.length?(cachedGrid?'Cached grid':'FM3 grid'):'Suggested'
+}
+function parallelMark(i){
+ return live&&routing.some(c=>c.id===ids[i]&&c.parallel)?'<span class="branch" aria-label="Parallel">∥</span>':''
+}
+function liveFlow(){
+ const retry='<button onclick="retryGrid()">Refresh flow</button>'
+ const head=(layout().order.length?'<p>Stage follows your custom order. Reset it in Pedals → Arrange to follow the FM3 grid.</p>':'')+'<div class="row"><strong class="sp">'+num(data.p)+' · '+titleName()+'</strong>'+retry+'</div>'+(lastKnown()?'<small class="waitBlocks">Last known routing</small>':'')
+ if(!routing.length)return head+'<p>'+(!readAt||lastKnown()?'Waiting for fresh FM3 blocks.':data.performance&&!gridAttempt?'Routing paused. Refresh flow requests a large MIDI reply.':gridBusy()||!gridAttempt?'Reading FM3 routing…':'No verified grid reply. Stage uses your saved arrangement or a suggested order. Choose Pedals → Arrange to match your rig.')+'</p>'
+ const columns=[]
+ for(const c of routing){
+  const i=ids.indexOf(c.id)
+  const name=i>=0?label(i):c.id>=37&&c.id<42?'Input '+(c.id-36):c.id>=42&&c.id<46?'Output '+(c.id-41):'Block '+c.id
+  ;(columns[c.col]??=[]).push('<div class="flowCell">'+parallelMark(i)+name+'<small>Row '+(c.row+1)+'</small></div>')
+ }
+ return head+'<p>'+(cachedGrid?'Cached grid':'FM3 grid')+' · Left to right · ∥ Parallel branch · Pass-through cells hidden</p><div class="liveFlow">'+columns.map((items,col)=>'<div><small>COL '+(col+1)+'</small>'+items.join('')+'</div>').join('')+'</div>'
+}
+function retryGrid(){
+ if(gridBusy())return
+ if(data.performance){
+  if(!confirm('Routing uses a large MIDI reply that may interrupt wireless feedback. Continue?'))return
+  if(!readAt||lastKnown()){refresh();notice('Waiting for block status');return}
+  gridAfter=0;requestGrid();return
+ }
+ gridAttempt=false;gridRetries=0;gridAfter=0
+ refresh()
+ render()
+}
+function syncBlocks(){
+ if(prep||quiet())return
+ if(!online()||document.hidden||![2,5,6].includes(page))return
+ if(sheet.open&&!scanning&&!channelJob&&Date.now()-readAt>1800&&Date.now()-lastSheetPoll>1200){
+  lastSheetPoll=Date.now();askFM3(19)
+ }
+ const now=Date.now()
+ if(gridUntil&&gridUntil<=now){gridUntil=0;if(!held&&!sheet.open)render()}
+ if(readAt&&!stale&&now-readAt>4500){
+  stale=true;awaiting={}
+  if(!held&&!sheet.open)render()
+ }
+ if(gridAttempt&&(!routing.length||cachedGrid)&&!gridBusy()&&gridRetries===1){
+  gridAfter=now+1200;gridAttempt=false
+ }
+ if(!data.performance&&!held&&!sheet.open&&!drawer.open&&!check&&!namesJob&&!gridAttempt&&readAt&&!stale&&
+    (page===6||(activeSlot===data.p&&Object.keys(blocks).length>1)))requestGrid()
+}
+setInterval(syncBlocks,350)
+function pedalIds(){
+ const list=live?orderedBlocks():fxOrder
+ const order=layout().order
+ return [...list].sort((a,b)=>{
+  const rank=i=>order.includes(ids[i])?order.indexOf(ids[i]):999
+  return rank(a)-rank(b)
+ })
+}
+function dragPedal(e,i,j){
+ const handle=e.currentTarget
+ handle.setPointerCapture(e.pointerId)
+ const target=ev=>document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.organize')
+ const clear=()=>document.querySelectorAll('.organize').forEach(row=>row.style.background='')
+ handle.onpointermove=ev=>{
+  clear()
+  const row=target(ev)
+  if(row)row.style.background='#32452c'
+ }
+ handle.onpointercancel=clear
+ handle.onpointerup=ev=>{
+  clear()
+  const row=target(ev)
+  if(row)movePedal(i,+row.dataset.pos-j)
+ }
+}
+function movePedal(i,delta){
+ const order=pedalIds().map(n=>ids[n]),from=order.indexOf(ids[i]),to=from+delta
+ if(from<0||to<0||to>=order.length)return
+ order.splice(to,0,...order.splice(from,1))
+ layout().order=order
+ render()
+}
+function pin(i){
+ const config=layout(),id=ids[i]
+ config.pins=config.pins.includes(id)?config.pins.filter(x=>x!==id):[...config.pins,id]
+ render()
+}
+function boardView(edit,pins){
+ arranging=edit;pinnedOnly=pins
+ render();$('.boardList').scrollTop=0
+}
+// Family-scoped aliases only. Never infer a model from the preset title.
+const gearDB=[]
+function addGear(family,rows){
+ for(const [alias,name,color,shape,info] of rows){
+  const names=alias.split('|')
+  gearDB.push({family,names,name,color:'#'+color,shape,info,id:family+'/'+names[0]})
+ }
+}
+addGear('Amp',[
+ ['Brit 800 2203 High|Brit 800 2203 Low|Brit 800|Brit 800 2203','Marshall JCM800','d4a34e','head','2203-style British crunch with an aggressive upper midrange.'],
+ ['Plexi 50W|Plexi 50W High|Plexi 50W Normal|Plexi 50W Jumped','Marshall Plexi 50W','e9c579','head','A 50-watt British head with a woody midrange.'],
+ ['Plexi 100W|Plexi 100W High|Plexi 100W Jumped','Marshall Super Lead','ffe09c','head','Big, open 100-watt British rock tone.'],
+ ['USA IIC+|USA IIC+ Lead|USA IIC+ Bright','Mesa/Boogie Mark IIC+','959ca2','mark','Tight American lead sound with a singing top end.'],
+ ['USA Mk IV|USA Mk IV Lead|USA Mk IV Rhythm 1','Mesa/Boogie Mark IV','a6b7c6','mark','Multi-channel American amp with focused mids.'],
+ ['Deluxe Verb|Deluxe Verb Normal|Deluxe Verb Vibrato','Fender Deluxe Reverb','bfc8d6','combo','Black-panel combo with a bright, springy attack.'],
+ ['59 Bassguy|59 Bassguy Bright|59 Bassguy Normal|59 Bassguy Jumped','Fender Bassman','daa45c','combo','Late fifties tweed combo with warm breakup.'],
+ ['AC-20|AC-20 Deluxe|Morgan AC-20|AC-20 12AX7 Treble|AC-20 12AX7 Bass|AC-20 EF86 Bass|AC-20 EF86 Treble','Morgan AC20','b6a38d','combo','Chiming low-wattage British-style combo.'],
+ ['Class-A 30W TB|Class-A 30W Top Boost','Vox AC30 Top Boost','bb7546','combo','Bright, harmonically rich Top Boost sound.'],
+ ['FAS Modern','Fractal Audio FAS Modern','a4ee66','head','Original Fractal high-gain design.']
+])
+addGear('Drive',[
+ ['T808 OD','Ibanez TS-808','47c456','pad','Tube Screamer overdrive with a pronounced mid hump.'],
+ ['T808 Mod','Ibanez Tube Screamer · Mod','52d45e','pad','Modified Tube Screamer family. No single stock equivalent.'],
+ ['Compulsion Distortion HP','Fulltone OCD HP','eee8d7','three','High Peak mode.'],
+ ['Rat Distortion','Pro Co RAT','48474c','rat','Hard clipping with a distinctive filter.'],
+ ['FET Boost','FET boost','f1b951','three','Smooth clipping booster with tone shaping.'],
+ ['Face Fuzz|Fuzz Face','Dallas Arbiter Fuzz Face','d24433','round','Round two-knob vintage fuzz.'],
+ ['DS1 Distortion','BOSS DS-1','ff761c','pad','Orange hard-clipping distortion pedal.'],
+ ['DS1 Distortion Mod','BOSS DS-1 · Mod','ff8725','pad','Seeing Eye modification.'],
+ ['Klone Chiron','Klon Centaur','d1a158','three','Gold overdrive blending clean and clipped signal.'],
+ ['PI Fuzz','Electro-Harmonix Big Muff Pi','ced3d5','muff','Electro-Harmonix sustaining fuzz.'],
+ ['Maxoff 808','Maxon OD808','329957','three','Compact green overdrive.'],
+ ['Micro Boost','MXR Micro Amp','e0dfd9','one','Single-knob clean boost.'],
+ ['Plus Distortion','MXR Distortion+','f7cc34','two','Two-knob vintage distortion.'],
+ ['77 Custom OD','MXR M77 Custom Badass','d59e40','four','Custom Badass Modified O.D.'],
+ ['Valve Screamer VS9','Ibanez TS9','7bc952','pad','TS9 Tube Screamer.']
+])
+addGear('Comp',[
+ ['Studio FF|Studio Feed-Forward','Studio compressor','68b9be','meter','Feed-forward dynamics processing.'],
+ ['Dynami-Comp Soft|Dynami-Comp Classic|Dynami-Comp Modern','MXR Dyna Comp','da403a','two','Red compressor pedal family.'],
+ ['Optical','Optical compressor','e7cfae','meter','Light-dependent gain reduction.'],
+ ['Citrus Juicer','Dan Armstrong Orange Squeezer','ff8f28','one','Small orange compressor with distinctive sustain.']
+])
+addGear('Delay',[
+ ['2290 w/ Modulation|2290 w/ Mod|2290','TC Electronic 2290','bfc8d3','rack','Rack-style digital delay with modulation.'],
+ ['Analog Stereo','Stereo analog delay','298e78','four','Darkening repeats in stereo.'],
+ ['Digital Mono','Mono digital delay','cfdbdf','pad','Clear full-range repeats.'],
+ ['Tape Echo|Stereo Tape|Worn Tape','Tape echo','a59973','tape','Tape-style repeat coloration.']
+])
+addGear('Phaser',[
+ ['Script 90|Block 90','MXR Phase 90 style','ff8322','one','Four-stage orange phaser family.'],
+ ['Classic Vibe','Shin-ei Uni-Vibe style','766bb3','three','Swirling vintage modulation.'],
+ ['Barberpole|Barber Pole','Barber pole phaser','df706e','four','Continuously rising or falling sweep.']
+])
+addGear('Chorus',[
+ ['Japan CE-2','BOSS CE-2 style','67bfed','pad2','Classic Japanese chorus.'],
+ ['Analog Stereo','Stereo analog chorus','70aff9','two','Warm stereo modulation.'],
+ ['Digital Mono','Mono digital chorus','9cc6fc','four','Single-channel modulated doubling.'],
+ ['Vintage Chorus','Vintage chorus','67a8c1','three','Vintage modulation texture.'],
+ ['Dimension|Dimension 1|Dimension 2|Dimension 3','Dimension chorus','bca4e7','rack','Wide spatial chorus.']
+])
+for(const [f,aliases,tint,shape] of [
+ ['Reverb',['Small Room','Large Hall','Plate','Spring'],'b084ee','four'],
+ ['Pitch',['Detune','Fixed Harmony','Whammy','Octave'],'9a80ed','two'],
+ ['Flanger',['Digital Mono','Analog Stereo','Jet','Through Zero'],'e8ae54','four'],
+ ['Cab',['1×12','2×12','4×12'],'b6a078','cab']
+])addGear(f,aliases.map(a=>[a,a+' '+f.toLowerCase(),tint,shape,f==='Cab'?'Generic speaker layout. No IR identification.':'Illustration of the '+a+' algorithm.']))
+const normalizeGear=s=>s.trim().toLowerCase().replace(/\s+/g,' ')
+const lookupGear=(family,s)=>gearDB.find(g=>g.family===family&&g.names.some(a=>normalizeGear(a)===normalizeGear(s)))
+const gearKey=(i,ch)=>ids[i]+'-'+ch
+function identify(i,ch=channel(i)){
+ const raw=model(i,ch)||cachedName(i,ch),match=lookupGear(familyOf[i],raw)
+ const id=layout().labels?.[gearKey(i,ch)]
+ const override=live&&i===8&&gearDB.find(g=>g.family==='Amp'&&g.id===layout().ampOverride)
+ if(override)return {raw,item:override,manual:true}
+ const item=match||gearDB.find(g=>g.family===familyOf[i]&&g.id===id)
+ return {raw,item,manual:!!item&&!match}
+}
+function gearLabel(i,ch=channel(i)){
+ const {raw,item,manual}=identify(i,ch)
+ return (live&&!manual&&!model(i,ch)&&raw?'Cached · ':'')+(item?(manual?'Manual · ':'')+item.name:raw)
+}
+// Draw once per library model. Each SVG is an isolated image so repeated
+// pedals can share paints, texture definitions and the browser image cache.
+const portraits=new Map()
+function artwork(g,full=false,builtin=false){
+ if(!g)return ''
+ if(!builtin&&customArt.has(g.id))return '<img class="gearArt" alt="" draggable="false" src="'+customArt.get(g.id)[full?'full':'thumb']+'">'
+ if(!portraits.has(g)){
+  const source=drawGear(g)
+  portraits.set(g,'data:image/svg+xml;base64,'+btoa(String.fromCharCode(...new TextEncoder().encode(source))))
+ }
+ return '<img class="gearArt" alt="" draggable="false" src="'+portraits.get(g)+'">'
+}
+function drawGear(g){
+ const c=g.color,n=g.name,s=g.shape,id=g.names[0]
+ const ink='#111114',w='#fff9e9',silver='url(#silver)',rubber='url(#rubber)',metal='url(#metal)',enamel='url(#paint)'
+ const repeat=(count,fn)=>Array.from({length:count},(_,i)=>fn(i)).join('')
+ const rect=(x,y,a,b,f,r=0)=>`<rect x="${x}" y="${y}" width="${a}" height="${b}" rx="${r}" fill="${f}"/>`
+ const dot=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`
+ const line=(d,f,width)=>`<path d="${d}" fill="none" stroke="${f}" stroke-width="${width}" stroke-linecap="round"/>`
+ const type=(x,y,txt,size,f=w,width=0,style='')=>`<text x="${x}" y="${y}" text-anchor="middle" fill="${f}" font-family="Arial,sans-serif" font-weight="900" font-size="${size}" ${width?'textLength="'+width+'" lengthAdjust="spacingAndGlyphs"':''} ${style}>${txt}</text>`
+ const italic='font-style="italic"',script='font-style="italic" style="font-family:cursive,serif"'
+ const grad=(key,colors,attr='x2="0" y2="1"')=>`<linearGradient id="${key}" ${attr}>${colors.map((v,j)=>'<stop offset="'+j/(colors.length-1)+'" stop-color="'+v+'"/>').join('')}</linearGradient>`
+ const defs=grad('paint',[c,c,c,'#151418'],'x2=".05" y2="1.35"')+
+ grad('silver',['#53565c','#ffffff','#999ca1','#eff1f2','#797a80','#fff','#53545a'],'x2="1" y2=".26"')+
+ grad('metal',['#f3f2ee','#94999f','#545960','#eceeef'])+grad('rubber',['#48494c','#141519','#09090b','#232327'])+
+ grad('shine',['#ffffff67','#ffffff08','#0000','#0002','#0008'],'x2=".85" y2=".42"')+
+ grad('gold',['#ffde91','#a0712c','#ebca7a','#d5a348','#ffe8b7'],'x2="1" y2=".1"')+
+ '<radialGradient id="dial" cx=".35" cy=".18" r=".85"><stop stop-color="#49494b"/><stop offset=".52" stop-color="#1b1c1e"/><stop offset=".91" stop-color="#08080b"/><stop offset="1" stop-color="#464647"/></radialGradient>'+
+ '<pattern id="cloth" width="4" height="4" patternUnits="userSpaceOnUse"><path stroke="#0009" d="M1 0V4M0 1H4"/><path stroke="#fff3" d="M3 0V4M0 3H4"/></pattern>'+
+ '<pattern id="diamond" width="24" height="18" patternUnits="userSpaceOnUse"><path d="M0 0L24 18M0 18L24 0" stroke="#c3936188" fill="none"/></pattern>'
+ const screw=(x,y)=>dot(x,y,3,ink)+dot(x,y,2.4,metal)+line('M'+(x-1.4)+' '+(y+1)+'l2.8 -2',ink,1)
+ const knob=(x,y,r,angle=0,cap=false)=>dot(x,y+2,r+1,'#0008')+dot(x,y,r,'url(#dial)')+
+  `<g transform="translate(${x} ${y}) rotate(${angle})">${repeat(24,j=>'<path transform="rotate('+j*15+')" d="M0 -'+(r*.96)+'v'+(r*.18)+'" stroke="#ffffff33"/>')}${dot(0,0,r*.69,cap?silver:'#18191c')}${rect(-r*.09,-r*.95,r*.18,r*.57,cap?ink:w,.5)}</g>`
+ const foot=(x,y)=>dot(x,y+2,14,'#0006')+dot(x,y,13,silver)+dot(x,y,10,ink)+dot(x,y,9,metal)+dot(x,y-2,8,silver)+dot(x,y-2,6,metal)
+ const jewel=(x,y)=>dot(x,y,4,metal)+dot(x,y,3,'#6a1016')+dot(x-1,y-1,1,'#ffafa2')
+ const panel=(x,y,a,b,f=enamel,r=7)=>rect(x,y+5,a,b,'#121215',r)+rect(x,y,a,b,f,r)+rect(x,y,a,b,'url(#shine)',r)+line('M'+(x+5)+' '+(y+1)+'h'+(a-10),'#ffffff77',1.5)
+ const mxr=n.startsWith('MXR'),boss=n.startsWith('BOSS'),ts=n.startsWith('Ibanez')
+ let shape='',view='0 0 200 214'
+ if(g.family==='Amp'||s==='cab'){
+  const head=s==='head',mark=s==='mark',vox=n.startsWith('Vox'),bass=n.includes('Bassman'),fender=n.startsWith('Fender'),cab=s==='cab'
+  const h=head?134:mark?176:218
+  view='0 0 320 '+(h+24)
+  shape=rect(37,h+9,35,12,ink,4)+rect(248,h+9,35,12,ink,4)+rect(107,3,106,14,rubber,6)+rect(102,8,16,8,metal,2)+rect(202,8,16,8,metal,2)+panel(4,12,312,h,bass?'#b37b36':n.startsWith('Morgan')?'#8f775a':rubber,11)
+  shape+=rect(16,24,288,h-24,bass?'#5d381f':head?'#edd4a0':metal,3)+rect(18,26,284,h-28,ink,2)
+  const grille=(y,height,f)=>rect(20,y,280,height,f)+rect(20,y,280,height,'url(#cloth)')
+  const controls=(y,count,gold)=>rect(19,y,282,34,gold?'url(#gold)':ink)+
+    rect(26,y+6,10,21,'#580909',2)+rect(28,y+8,6,14,'#ec5132',1)+
+    repeat(count,j=>{let x=57+j*199/(count-1);return knob(x,y+16,9,j*31%110-55,gold)+rect(x-6,y+28,12,1,gold?ink:w)})+
+    repeat(2,j=>dot(281,y+9+j*16,6,silver)+dot(281,y+9+j*16,3,ink))
+  if(head){
+   const jcm=n.includes('800')
+   shape+=grille(27,h-68,'#131313')+controls(h-39,jcm?6:7,!n.startsWith('Fractal'))
+   if(n.startsWith('Marshall')){
+    // Hand-lettered amp badge.
+    shape+='<g transform="translate(76 40) skewX(-14) scale(1.25)">'+line('M0 27Q6 31 11 11Q14 0 4 7M9 29L20 3L19 28L33 2L29 26Q29 32 37 21M46 17C40 8 29 32 39 28L47 16L45 28Q50 28 55 15L54 28Q55 16 63 16L60 21L68 14Q63 19 70 24Q71 30 62 28Q74 30 83 6Q84 -3 79 9L75 28Q87 7 85 24Q84 33 92 21M102 17C95 8 85 32 95 28L103 16L101 28Q109 31 116 5Q115 -1 111 8L107 24Q106 34 117 23Q125 12 126 4Q122 0 119 16L117 25Q118 31 128 23',w,3.2)+'</g>'
+    shape+=type(160,h-44,jcm?'JCM 800   •   LEAD SERIES':n.includes('50')?'JMP   •   50 W':'SUPER LEAD 100',6,w,98)
+   }else shape+=type(160,70,'FRACTAL AUDIO',19,w,180)
+  }else if(mark){
+   shape+=controls(27,9,false)+grille(62,98,'#222326')+rect(103,75,114,27,metal,2)+rect(105,77,110,23,ink)+type(160,94,'MESA/Boogie',17,w,96,italic)
+   shape+=rect(194,111,97,43,ink)+repeat(5,j=>rect(202+j*19,114,2,36,'#777')+rect(196+j*19,117+[0,8,21,8,0][j],14,5,metal))
+  }else if(cab){
+   shape+=repeat(parseInt(n),j=>{let x=n.startsWith('1')?160:95+j%2*130,y=n.startsWith('4')?74+91*Math.floor(j/2):118;return dot(x,y,45,'#343438')+dot(x,y,40,'#111')+dot(x,y,35,rubber)+dot(x,y,16,'url(#dial)')})+rect(18,26,284,h-28,'url(#cloth)')
+  }else if(fender){
+   shape+=bass?grille(27,188,'#6d442a'):controls(27,10,false)+grille(63,152,'#71777b')
+   shape+=type(68,bass?59:96,'Fender',29,w,86,script)+line('M29 '+(bass?61:98)+'l78 -6',w,2)
+   if(!bass)shape+=type(242,202,'DELUXE REVERB',8,w,91)
+  }else{
+   shape+=grille(27,188,vox?'#40271e':'#534f48')+rect(20,27,280,188,'url(#diamond)')+rect(20,27,280,57,rubber)+rect(20,84,280,4,'url(#gold)')+type(vox?248:160,68,vox?'VOX':'MORGAN',30,'#f4cc78',vox?73:145)
+  }
+  shape+=screw(12,20)+screw(308,20)+screw(12,h+4)+screw(308,h+4)
+ }else if(s==='rack'||s==='meter'||s==='tape'){
+  view='0 0 320 102'
+  shape=panel(3,9,314,79,rubber,4)+rect(16,12,288,72,ink)+repeat(4,j=>screw(j%2?311:9,j<2?23:72))
+  if(g.family==='Delay'&&s==='rack'){
+   shape+=type(61,31,'tc electronic',15,w,80)+type(58,62,'2290',31,w,78,italic)+type(59,75,'DYNAMIC DIGITAL DELAY',6,w,81)
+   shape+=repeat(3,j=>rect(108+j*49,20,45,23,'#37090b',2)+type(130+j*49,37,['0.0','380','12'][j],18,'#ff5746',31)+repeat(8,k=>rect(109+j*49+k%4*11,50+Math.floor(k/4)*13,9,10,k===4?'#d04336':metal,1)))+knob(278,46,19,38)
+  }else if(s==='meter'){
+   shape+=rect(23,22,97,52,'#ffe4af',4)+line('M30 52Q70 13 112 52M71 70L90 33',ink,2)+type(72,58,'VU',11,ink)+type(209,30,n.toUpperCase(),11,c,151)+repeat(4,j=>knob(146+44*j,56,15,j*29-32,true))
+  }else if(s==='tape'){
+   shape+=repeat(2,j=>dot(70+j*99,48,35,silver)+repeat(3,k=>dot(70+j*99+19*Math.cos(k*2.094),48+19*Math.sin(k*2.094),10,ink)))+type(253,36,'TAPE ECHO',13,w,81)+knob(251,59,15)
+  }else shape+=type(87,53,'DIMENSION',18,c,119)+repeat(4,j=>rect(169+32*j,32,25,33,metal,3)+type(181+32*j,54,j+1,14,ink))
+ }else{
+  const rat=s==='rat',muff=s==='muff',round=s==='round',klon=n.startsWith('Klon')
+  const width=rat?170:muff?151:klon?178:boss?111:ts?119:114,x=100-width/2
+  const switchPad=(y,h)=>rect(x+6,y,width-12,h,rubber,6)+repeat(9,j=>rect(x+10,y+5+j*(h-10)/9,width-20,1,'#ffffff24'))
+  const dials=(names,y,r,span,f=ink,cap=false)=>names.map((name,j)=>{
+   const pos=names.length===1?100:100-span/2+span*j/(names.length-1)
+   return knob(pos,y,r,[-29,28,8,61][j],cap)+type(pos,y-r-5,name,6,f,Math.min(36,name.length*4))
+  }).join('')
+  shape=rect(x-7,83,width+14,19,silver,2)+rect(90,1,20,14,rubber,2)
+  if(round){
+   shape=dot(100,109,97,'#260e0b')+dot(100,103,97,enamel)+dot(100,103,97,'url(#shine)')+dot(100,99,84,'#0004')+dot(100,100,82,enamel)
+   shape+=dials(['VOLUME','FUZZ'],59,19,81,w,true)+rect(82,77,36,10,rubber,4)+foot(100,115)
+   shape+='<path d="M31 132Q100 192 169 132Q103 237 31 132" fill="#111"/>'+type(100,172,'FUZZ FACE',14,w,84)+type(100,188,'DALLAS ARBITER',7,w,70)
+  }else if(rat){
+   shape+=panel(x,15,width,173,rubber)+rect(21,25,158,70,w,4)+rect(23,27,154,66,ink,3)
+   shape+=dials(['DISTORTION','FILTER','VOLUME'],61,19,104,w)+type(100,117,'Pro Co',13,w,54,italic)+type(100,148,'RAT',38,w,107)+foot(100,169)+screw(26,177)+screw(174,177)
+  }else if(ts||boss){
+   const ts9=n.endsWith('TS9')
+   shape+=panel(x,6,width,196)+rect(x+4,11,width-8,55,rubber,4)
+   if(boss){
+    shape+=s==='pad2'?dials(['RATE','DEPTH'],40,16,65,w):knob(66,42,15,-32,true)+knob(134,42,15,37,true)+knob(100,48,10,7,true)+type(66,22,'TONE',6)+type(134,22,'DIST',6)+type(100,34,'LEVEL',6)
+    shape+=jewel(100,19)
+    shape+=type(100,81,s==='pad2'?'Chorus':'Distortion',14,ink,87)+type(100,95,s==='pad2'?'CE-2':'DS-1',13,ink,43)
+    shape+=panel(x+3,103,width-6,90)+switchPad(110,69)+rect(x+9,127,width-18,31,'#121215',3)+type(100,151,'BOSS',25,'#838487',81)+dot(100,192,6,ink)+screw(100,192)
+   }else{
+    shape+=dials(['OVERDRIVE','TONE','LEVEL'],40,14,72,w)+jewel(100,77)+type(62,79,'OUT',6,w,17)+type(138,79,'IN',6,w,10)
+    shape+=type(100,97,'TUBE SCREAMER',13,w,105,italic)+type(100,109,ts9?'TS9':id==='T808 Mod'?'OVERDRIVE  •  MOD':'OVERDRIVE PRO',8,w,79)
+    if(ts9)shape+=switchPad(118,69)+rect(51,131,98,28,ink,2)+type(100,152,'Ibanez',23,w,86,italic)
+    else shape+=type(100,139,'Ibanez',24,w,92,italic)+line('M55 142L145 140',w,1.4)+rect(66,151,68,38,rubber,4)+rect(72,156,56,27,silver,2)+rect(75,159,50,20,metal,1)
+   }
+  }else if(muff){
+   shape+=panel(x,6,width,196,silver)+dials(['VOLUME','TONE','SUSTAIN'],42,18,98)+rect(31,72,138,13,'#aa0c16')+type(100,105,'BIG MUFF',30,ink,128,italic)+type(100,143,'π',55,'#ae1622',58,script)+foot(100,163)+type(100,193,'electro-harmonix',11,ink,121)
+  }else if(klon){
+   shape+=panel(x,17,width,172,'url(#gold)')+dials(['GAIN','TREBLE','OUTPUT'],56,20,111,ink,true)+type(100,111,'KLON',32,'#482419',129,script)+type(100,128,'C E N T A U R',12,'#482419',109)+jewel(52,150)+foot(100,157)
+  }else{
+   const dark=mxr||s==='one'||n.startsWith('Maxon')||g.family==='Pitch',fg=dark?ink:w
+   shape+=panel(x,6,width,196)+screw(x+7,13)+screw(193-x,13)
+   if(s==='four'){
+    const legends=mxr?['OUTPUT','TONE','100HZ','GAIN']:g.family==='Reverb'?['TIME','SIZE','DAMP','MIX']:g.family==='Delay'?['TIME','FEEDBACK','TONE','MIX']:['RATE','DEPTH','TONE','MIX']
+    shape+=dials(legends.slice(0,2),38,15,55,fg)+dials(legends.slice(2),87,15,55,fg)
+   }
+   else if(s==='one')shape+=dials([n.includes('Phase')?'SPEED':'GAIN'],55,30,0,fg)+repeat(13,j=>dot(100-34*Math.sin((j-6)*.38),55-34*Math.cos((j-6)*.38),1,ink))
+   else if(s==='two')shape+=dials([mxr?'OUTPUT':'RATE',n.includes('Dyna')?'SENSITIVITY':mxr?'DISTORTION':'DEPTH'],44,21,57,fg)
+   else shape+=dials(['DRIVE','TONE','LEVEL'],43,15,75,fg)
+   if(mxr){
+    const y=s==='four'?125:110
+    shape+=rect(64,y-21,72,24,ink,2)+rect(66,y-19,68,20,c,1)+type(100,y,'MXR',24,ink,65)+type(100,y+17,n.includes('M77')?'custom badass':n.slice(4).replace(' style','').toLowerCase(),13,ink,90,italic)
+   }else if(n.startsWith('Maxon'))shape+=type(100,98,'Maxon',24,w,92,italic)+type(100,120,'OD808',16,w,78)
+   else if(n.startsWith('Shin-ei'))shape+=rect(47,70,106,65,rubber,3)+type(100,95,'SHIN-EI',12,w,73)+type(100,120,'Uni-Vibe',22,w,94,italic)
+   else if(n.startsWith('Dan'))shape+=type(100,105,'Dan Armstrong',12,ink,94)+type(100,128,'ORANGE SQUEEZER',10,ink,98)
+   else{
+    const y=s==='four'?122:105
+    shape+=type(100,y,g.family.toUpperCase(),18,fg,86)+type(100,y+16,id.toUpperCase(),9,fg,89)
+   }
+   shape+=jewel(100,152)+foot(100,177)
+  }
+ }
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}"><defs>${defs}</defs>${shape}</svg>`
+}
+// Keep binary artwork outside the settings and MIDI state.
+const customArt=new Map(),zoom=$('#portrait')
+let artDB,artSession=0,activeGear,previewURL,artParts=[]
+function cacheArt(id,record){
+ const old=customArt.get(id)
+ if(old){URL.revokeObjectURL(old.full);URL.revokeObjectURL(old.thumb)}
+ customArt.delete(id)
+ if(record)customArt.set(id,{full:URL.createObjectURL(record.full),thumb:URL.createObjectURL(record.thumb)})
+}
+function refreshArt(){
+ if(drawer.open){
+  const y=$('#catalog').scrollTop
+  showGear()
+  $('#catalog').scrollTop=y
+ }
+ if(sheet.open)drawSheet()
+ if([2,5].includes(page))render()
+}
+function openArtDB(){
+ try{
+  const request=indexedDB.open('gear-images',1)
+  request.onupgradeneeded=()=>request.result.createObjectStore('models')
+  request.onsuccess=()=>{
+   const db=request.result
+   const cursor=db.transaction('models').objectStore('models').openCursor()
+   cursor.onsuccess=()=>{
+    const row=cursor.result
+    if(row){cacheArt(row.key,row.value);row.continue();return}
+    artDB=db
+    if(customArt.size)refreshArt()
+    if(zoom.open)inspectGear(gearDB.indexOf(activeGear))
+   }
+  }
+ }catch(e){/* The library and prompts still work without local storage. */}
+}
+const finishes=['New','Subtly aged','Vintage','Relic']
+function finishIndex(){
+ return Number.isInteger(data.finish)&&finishes[data.finish]?data.finish:0
+}
+function finishDetail(g){
+ const amp=g.family==='Amp'||g.family==='Cab',rack=['meter','rack','tape'].includes(g.shape)
+ const edge=amp?'cabinet corners':rack?'rack ears':'enclosure edges'
+ const touch=amp?'handle and trim':rack?'dial edges':'footswitch and knobs'
+ const detail=[
+  'Factory fresh, with clean surfaces, crisp edges and pristine hardware.',
+  `Barely worn. Add a soft sheen near the ${touch} and a few hairline marks visible only up close.`,
+  `Well cared for over decades. Gently mellow the finish, soften the sheen on the metal and add faint rubbing at the ${edge}.`,
+  `Lightly road-worn. Add a few small scuffs at the ${edge} and gentle wear near the ${touch}. Keep most surfaces pristine.`
+ ][finishIndex()]
+ return detail
+}
+function finishLine(g){
+ const detail=finishDetail(g)
+ return 'Finish — '+finishes[finishIndex()]+'. '+detail+' Keep all lettering clear. Avoid rust, dirt, dents, heavy chipping and artificial ageing filters.'
+}
+function changeFinish(index){
+ const field=$('#promptText'),previous=finishLine(activeGear)
+ data.finish=index
+ save()
+ const next=finishLine(activeGear)
+ // Replace just the generated sentence group, preserving handwritten additions.
+ field.value=field.value.includes(previous)?field.value.replace(previous,next):field.value.trimEnd()+'\n\n'+next
+ $('#finishHint').textContent=finishDetail(activeGear)
+}
+function gearPrompt(g){
+ const amp=g.family==='Amp'||g.family==='Cab',rack=['meter','rack','tape'].includes(g.shape)
+ const front=amp||rack
+ const kind=g.family==='Cab'?'guitar speaker cabinet':amp?(g.shape==='combo'?'guitar combo amplifier':'guitar amplifier head'):rack?'rack effects unit':'guitar effects pedal'
+ const materials=amp?'Tolex, woven grille, handle, metal corners and hardware':rack?'brushed faceplate, mounting ears, meters and controls':'painted enclosure, rubber, textured knobs and chrome footswitch'
+ return `Create one photorealistic studio product cutout of ${g.name}, a ${kind}. ${g.info}
+
+${front?'1536 × 1024 px landscape, straight-on front view':'1024 × 1024 px square, directly overhead view'}. Use an orthographic camera, no tilt. Centre the complete unit, preserving its proportions. Scale to fit within 90% of both canvas dimensions, including all jacks, feet and handles.
+
+Match the real model’s colours, logo, typography and control layout where applicable. For a generic effect, use an unbranded design. Render realistic ${materials} where present. Set knobs to noon and LEDs off. Use soft upper-left lighting, subtle self-shading and crisp edges that read well at thumbnail size.
+
+${finishLine(g)}
+
+Output one transparent sRGB PNG with true alpha. No background, checkerboard, cast shadow, cables, extra captions, crop or watermark.`
+}
+function artMessage(text){$('#artNote').textContent=text}
+function copyResult(ok){
+ if(!zoom.open)return
+ if(!ok){$('#promptText').focus();$('#promptText').select()}
+ artMessage(ok?'Prompt copied. Paste it into your image generator.':'Select Copy from the text menu.')
+}
+async function copyGearPrompt(){
+ const prompt=$('#promptText').value
+ if(window.Rig?.copyPrompt){Rig.copyPrompt(prompt);return}
+ try{await navigator.clipboard.writeText(prompt);copyResult(true)}
+ catch(e){$('#promptText').select();copyResult(document.execCommand('copy'))}
+}
+function clearPreview(){
+ if(previewURL)URL.revokeObjectURL(previewURL)
+ previewURL=null;artParts=[];artSession++
+}
+zoom.onclose=()=>{if(!zoom.open)clearPreview()}
+function inspectGear(j){
+ clearPreview()
+ const g=activeGear=gearDB[j],custom=customArt.has(g.id)
+ zoom.innerHTML=`<div class="row"><h2 class="sp">${g.name}</h2><button onclick="zoom.close()">Close</button></div>
+ <div id="artView">${artwork(g,true)}</div>
+ <strong>${g.family} · ${g.names.join(' / ')}</strong>
+ <p>${g.family==='Amp'?'Suggested inspiration · ':''}${g.info}</p>
+ <div class="row" id="artButtons"><button class="sp on" id="addArt" onclick="chooseArt()" ${artDB?'':'disabled'}>${custom?'Replace image':'Add image'}</button>
+ ${custom?'<button onclick="restoreArt()">Restore original</button>':''}</div>
+ <input id="artFile" type="file" hidden accept="image/png,image/jpeg,image/webp">
+ <div id="artActions" hidden><div class="row"><button class="sp on" id="saveArt">Save image</button><button onclick="inspectGear(${j})">Cancel</button></div></div>
+ <p id="artNote" role="status">${artDB?'PNG, JPEG or WebP · up to 12 MB. Shared by this model across presets on this device.':'Image storage unavailable on this device.'}</p>
+ <details id="promptTools"><summary>Generate image prompt</summary>
+ <fieldset id="finishes"><legend>Equipment finish</legend>
+ ${finishes.map((name,i)=>`<label><input type="radio" name="finish" value="${i}" ${i===finishIndex()?'checked':''} onchange="changeFinish(${i})"><span>${name}</span></label>`).join('')}
+ </fieldset>
+ <p id="finishHint" aria-live="polite">${finishDetail(g)}</p>
+ <textarea id="promptText" aria-label="Image prompt" rows="7"></textarea>
+ <button class="on" onclick="copyGearPrompt()">Copy prompt</button>
+ <button onclick="$('#promptText').value=gearPrompt(activeGear)">Reset text</button>
+ </details>`
+ $('#promptText').value=gearPrompt(g)
+ $('#promptTools').ontoggle=()=>{if($('#promptTools').open)$('#promptTools').scrollIntoView({block:'nearest'})}
+ $('#artFile').onchange=e=>{const file=e.target.files[0];if(file)prepareArt(file,artSession)}
+ if(!zoom.open)zoom.showModal()
+ zoom.scrollTop=0
+}
+function chooseArt(){
+ if(window.Rig?.pickArt){
+  artParts=[]
+  $('#addArt').disabled=true
+  artMessage('Choose a PNG, JPEG or WebP image…')
+  Rig.pickArt(++artSession)
+ }else{
+  $('#artFile').value=''
+  $('#artFile').click()
+ }
+}
+function artChunk(token,part){if(token===artSession&&zoom.open)artParts.push(part)}
+function picked(token,error){
+ if(!zoom.open||token!==artSession)return
+ $('#addArt').disabled=false
+ if(error!==undefined){artMessage(error===null?'Could not read image. Use PNG, WebP or JPEG up to 12 MB and 32 megapixels.':'Selection cancelled.');return}
+ const chunks=artParts.map(part=>Uint8Array.from(atob(part),c=>c.charCodeAt(0)))
+ artParts=[]
+ prepareArt(new Blob(chunks),token)
+}
+async function scaledArt(bitmap,limit){
+ const scale=Math.min(1,limit/Math.max(bitmap.width,bitmap.height))
+ const canvas=document.createElement('canvas')
+ canvas.width=Math.max(1,Math.round(bitmap.width*scale))
+ canvas.height=Math.max(1,Math.round(bitmap.height*scale))
+ const ctx=canvas.getContext('2d')
+ ctx.imageSmoothingQuality='high'
+ ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(), 'image/webp',.94))
+}
+async function prepareArt(file,token){
+ $('#addArt').disabled=true
+ artMessage('Preparing preview…')
+ let bitmap
+ try{
+  if(!file.size||file.size>12*1024*1024)throw Error()
+  const b=new Uint8Array(await file.slice(0,12).arrayBuffer())
+  if(!(b[0]===255&&b[1]===216||b[0]===137&&b[1]===80||String.fromCharCode(...b.slice(8))==='WEBP'))throw Error()
+  bitmap=await createImageBitmap(file)
+  const {width,height}=bitmap
+  if(width*height>32000000||Math.max(width,height)>8192)throw Error()
+  const full=await scaledArt(bitmap,1536),thumb=await scaledArt(bitmap,384)
+  if(!zoom.open||token!==artSession)return
+  previewURL=URL.createObjectURL(full)
+  $('#artView img').src=previewURL
+  offerArt({full,thumb},'Save image','Preview · '+width+' × '+height+' px. Save for all presets using this model?')
+ }catch(e){
+  if(zoom.open&&token===artSession)artMessage('Invalid or oversized image. Choose PNG, JPEG or WebP up to 12 MB, 32 MP and 8192 px per side.')
+ }finally{
+  bitmap?.close()
+  if(zoom.open&&token===artSession)$('#addArt').disabled=false
+ }
+}
+function restoreArt(){
+ $('#artView').innerHTML=artwork(activeGear,true,true)
+ offerArt(null,'Restore','Remove this model’s custom image from the app? Your original file stays on your device.')
+}
+function offerArt(record,title,message){
+ $('#artButtons').hidden=true
+ $('#artActions').hidden=false
+ $('#saveArt').textContent=title
+ $('#saveArt').onclick=()=>saveArt(record)
+ artMessage(message)
+ zoom.scrollTop=0
+}
+function saveArt(record){
+ const g=activeGear,token=artSession
+ const failed=()=>{if(token===artSession&&zoom.open){$('#saveArt').disabled=false;artMessage('Could not save. Check free space and try again.')}}
+ $('#saveArt').disabled=true
+ try{
+  const tx=artDB.transaction('models','readwrite'),store=tx.objectStore('models')
+  tx.onabort=failed
+  tx.oncomplete=()=>{
+   cacheArt(g.id,record)
+   refreshArt()
+   if(token===artSession&&zoom.open){
+    inspectGear(gearDB.indexOf(g))
+    artMessage(record?'Saved on this device.'+(data.classic?' Select Realistic to show it on the board.':''):'Built-in illustration restored.')
+   }
+  }
+  if(record)store.put(record,g.id);else store.delete(g.id)
+ }catch(e){failed()}
+}
+const drawer=$('#gear')
+function openGear(i=-1){
+ const available=[...new Set([...(!live||blocks[8]?[8]:[]),...pedalIds()])]
+ const options=available.map(n=>'<option value="'+n+'">'+label(n)+'</option>').join('')
+ drawer.innerHTML='<div class="row"><h2 class="sp">Gear library</h2><button onclick="drawer.close()">Done</button></div><div class="seg"><button class="sp" onclick="setStyle(false)">Realistic</button><button class="sp" onclick="setStyle(true)">Classic</button></div><div class="row"><select class="sp" id="target" aria-label="Gear block" onchange="gearTarget()"><option value="-1">All gear</option>'+options+'</select><select id="letter" aria-label="Gear channel" onchange="showGear()"></select></div><input type="search" placeholder="Search gear or Fractal name" aria-label="Search gear" oninput="showGear()"><div id="match"></div><div id="catalog"></div>'
+ $('#target').value=i
+ setStyle(data.classic)
+ gearTarget()
+ drawer.showModal()
+}
+function setStyle(classic){
+ data.classic=!!classic
+ drawer.querySelectorAll('.seg button').forEach((b,j)=>b.classList.toggle('active',j===+data.classic))
+ save()
+}
+drawer.onclose=()=>{$("#portrait").close();if(sheet.open)drawSheet();render()}
+function gearTarget(){
+ const i=+$('#target').value
+ $('#letter').hidden=i<0
+ const count=live?blocks[i]?.count:4
+ $('#letter').innerHTML=count?Array.from(letters.slice(0,count),(l,j)=>'<option value="'+j+'">'+l+'</option>').join(''):'<option value="-1">Block</option>'
+ $('#letter').value=channel(i)??-1
+ $('#gear input').value=''
+ showGear()
+}
+function assignGear(index){
+ const i=+$('#target').value,ch=+$('#letter').value
+ const labels=layout().labels??={},key=gearKey(i,ch<0?undefined:ch)
+ if(index<0)delete labels[key]
+ else if(gearDB[index].family===familyOf[i])labels[key]=gearDB[index].id
+ save();showGear()
+}
+function overrideAmp(index){
+ if(!live||+$('#target').value!==8)return
+ if(index===-1)delete layout().ampOverride
+ else if(gearDB[index]?.family==='Amp')layout().ampOverride=gearDB[index].id
+ save();showGear()
+}
+function showGear(){
+ const i=+$('#target').value,ch=+$('#letter').value,q=normalizeGear($('#gear input').value)
+ const {raw,item,manual}=i<0?{}:identify(i,ch<0?undefined:ch)
+ const allAmp=live&&i===8
+ const pinnedAmp=allAmp&&layout().ampOverride
+ const canAssign=i>=0&&!pinnedAmp&&(!item||manual)
+ $('#match').innerHTML=i<0?'Tap a picture to generate a prompt or add your own image. Choose a block to label an unknown model.':
+ (live?'FM3':'Demo')+' · '+safe(raw||'No model name')+'<br>'+(manual?'Manual · ':'')+safe(item?.name||'Unidentified')+(canAssign?' · Local label only':' · Auto')+(pinnedAmp?' · All channels <button onclick="overrideAmp(-1)">Use FM3</button>':manual?' <button onclick="assignGear(-1)">Clear</button>':'')
+ $('#catalog').innerHTML=gearDB.map((g,j)=>{
+  if((i>=0&&familyOf[i]!==g.family)||!normalizeGear([g.family,g.name,...g.names,g.info].join(' ')).includes(q))return ''
+  return '<div class="entry"><button class="enlarge" aria-label="Enlarge '+g.name+'" onclick="inspectGear('+j+')">'+artwork(g)+'</button><div class="sp"><b>'+g.name+'</b><div>'+g.family+' · '+g.names.join(' / ')+'</div><p>'+(g.family==='Amp'?'Suggested match · ':'')+g.info+'</p>'+(g===item?'✓ Selected':canAssign?'<button onclick="assignGear('+j+')">Use label</button>':'')+(allAmp&&pinnedAmp!==g.id?'<button onclick="overrideAmp('+j+')">Label all channels</button>':'')+'</div></div>'
+ }).join('')||'<p>No matching gear. Unlisted blocks retain their FM3 names.</p>'
+ $('#catalog').scrollTop=0
+}
+
+function pedalCard(i){
+ const style=styleOf[i],c=colors[[2,1,0,3,4,5,6,7][style]]
+ const on=live?(awaiting[i]?.on??blocks[i].on):!!(mask()&(1<<i)),ch=letters[channel(i)]
+ const title=live?label(i):familyOf[i],isPinned=layout().pins.includes(ids[i])
+ const {item,raw}=identify(i)
+ const text=gearLabel(i)|| (ch?'Channel '+ch:'Model unavailable')
+ return `<div class="unit ${on?'engaged':''}" style="--c:#${c};--tone:#${c}42">
+ <button class="face" data-block="${i}" aria-pressed="${on}" onclick="switchFX(${i})">
+ <span class="type">${parallelMark(i)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="${symbols[style]}"/></svg>${title}</span>
+ ${data.classic?'':artwork(item)}<span class="modelText">${safe(text)}${item&&raw&&raw!==text?'<span>'+safe(raw)+'</span>':''}</span>
+ <span class="rail"><i></i>${live&&data.autoWah&&familyOf[i]==='Wah'?'AUTO · ':''}${on?'ON':'OFF'}${isPinned?'<span class="pinMark">★</span>':''}<strong></strong></span></button>
+ ${ch?`<button class="port" aria-label="${title} channel ${ch}" onclick="openChannels(${i})"><b>${ch}</b></button>`:''}</div>`
+}
+function organizePedal(i,j,list){
+ const pinned=layout().pins.includes(ids[i])
+ return `<div class="organize" data-pos="${j}"><button aria-label="Pin ${label(i)}" aria-pressed="${pinned}" class="${pinned?'star':''}" onclick="pin(${i})">${pinned?'★':'☆'}</button><b class="sp" style="touch-action:none;cursor:grab" onpointerdown="dragPedal(event,${i},${j})">⠿ ${label(i)}</b>
+ <button aria-label="Move ${label(i)} up" ${j?'':'disabled'} onclick="movePedal(${i},-1)">↑</button>
+ <button aria-label="Move ${label(i)} down" ${j<list.length-1?'':'disabled'} onclick="movePedal(${i},1)">↓</button></div>`
+}
+function pedals(){
+ const list=pedalIds(),pins=list.filter(i=>layout().pins.includes(ids[i]))
+ const shown=pinnedOnly?pins:list
+ let content
+ if(live&&!readAt)content='<div class="panel"><p>Waiting for FM3 blocks. Check that your MIDI return port is open.</p><button onclick="refresh()">Read FM3 blocks</button></div>'
+ else if(!list.length)content='<p>No supported pedals reported for this preset.</p>'
+ else if(arranging)content=(live&&layout().order.length?'<button onclick="layout().order=[];render()">Use FM3 order</button>':'')+'<p>Star pedals to pin them. Drag a name or use the arrows to set the order in Pedals and Stage. These changes stay on this device.</p>'+list.map(organizePedal).join('')
+ else if(!shown.length)content='<div class="panel"><p>Pin pedals in Arrange to build a smaller board for this preset.</p><button onclick="boardView(true,true)">Choose pedals</button></div>'
+ else content='<div class="pedalGrid">'+shown.map(pedalCard).join('')+'</div>'
+ return title()+`<div class="boardTools"><select aria-label="Current scene" onchange="scene(+this.value)">${colors.map((_,i)=>`<option value="${i}" ${data.s===i?'selected':''}>${i+1} · ${sceneTitle(i)}</option>`).join('')}</select>
+ ${arranging?'':`<button class="${pinnedOnly?'on':''}" aria-pressed="${pinnedOnly}" onclick="boardView(false,!pinnedOnly)">★ Pinned ${pins.length}</button>`}
+ <button class="${arranging?'on':''}" onclick="boardView(!arranging,pinnedOnly)">${arranging?'Done':'Arrange'}</button></div>
+ <div class="boardList">${live&&readAt&&!lastKnown()?'<small id="orderHint">'+orderSource()+' order</small>':''}${lastKnown()?'<button class="waitBlocks" onclick="refresh()">'+(cachedPreview?'Cached':'Last known')+' blocks · Retry</button>':''}${content}</div>
+ <div class="boardFoot"><button class="on" onclick="openGear()">Gear</button><button onclick="go(7)">Tuner</button><button onclick="go(8)">Looper</button><button onclick="tempo()">Tap · <span id="tempo">${bpm}</span></button><button onclick="go(6)">Flow</button></div>`
+}
+// Read one reported channel's display name per pass, without switching it.
+let quietUntil=0
+const quiet=()=>Date.now()<quietUntil
+let lastSheetPoll=0,boardReads={},channelJob=null,scanning=null
+function cachedName(i,ch){
+ return live&&layout().cacheTitle!=null&&layout().cacheTitle===(activeSlot===data.p?activeName:presetLabels[data.p])?layout().models?.[gearKey(i,ch)]||'':''
+}
+function remember(i,ch,name){
+ if(!name)return
+ if(prep?.model){
+  if(prep.model.i===i)prep.model.x.models[prep.model.k]=name
+  return
+ }
+ ;(known[i]??={})[ch]=name
+ if(activeSlot!==data.p)return
+ const l=layout()
+ if(l.cacheTitle!==activeName){l.models={};l.cacheTitle=activeName}
+ ;(l.models??={})[gearKey(i,ch)]=name
+ save()
+}
+function readState(i,ch){
+ if(typeIds[i]==null)return 'Lookup unsupported'
+ if(ch!==channel(i)||!boardReads[i])return 'Not scanned'
+ return Date.now()-boardReads[i]<2250?'Reading…':'No response'
+}
+function confirmChannel(i,ch){
+ const job=channelJob
+ if(!job||job.i!==i||job.ch!==ch)return
+ channelJob=null
+ delete boardReads[i]
+ job.resolve(true)
+ if(!scanning)notice(label(i)+' · Channel '+letters[ch]+' confirmed')
+}
+function selectChannel(i,ch){
+ if(channelJob)channelJob.resolve(false)
+ return new Promise(resolve=>{
+  const job=channelJob={i,ch,resolve}
+  delete pending[i]
+  if(i===8)cancelAmpRead()
+  askFM3(11,ids[i],ch)
+  for(const ms of [130,410,800,1120,1550,2200])setTimeout(()=>{
+   if(channelJob!==job)return
+   if(ms===2200){channelJob=null;resolve(false);notice(label(i)+' · '+letters[ch]+' not confirmed. Check MIDI diagnostics.');return}
+   if(ms===800)askFM3(11,ids[i],ch)
+   else if(ms===410||ms===1550)askFM3(19)
+   else askFM3(11,ids[i],127)
+  },ms)
+ })
+}
+async function scanChannels(){
+ const i=selected,original=channel(i),count=blocks[i]?.count
+ if(scanning||channelJob||!online()||!count||original==null||lastKnown()||activeSlot!==data.p){notice('Refresh FM3 preset and blocks before scanning');return}
+ if(!confirm('This changes the sound by switching through channels. Mute your rig first. Stay on this preset and scene. The app will request the original channel again at the end.'))return
+ const job=scanning={i,original}
+ const pause=()=>new Promise(r=>setTimeout(r,100))
+ let completed=0
+ try{
+  for(let ch=0;ch<count;ch++){
+   if(scanning!==job||job.stop||!online()||document.hidden)break
+   job.target=ch;drawSheet()
+   if(!await selectChannel(i,ch)||scanning!==job||job.stop)break
+   delete known[i]?.[ch]
+   if(!pending[i]&&i!==8)delete boardReads[i]
+   for(let n=0;n<50&&scanning===job&&!job.stop&&channel(i)===ch&&!model(i);n++){
+    if(!gridBusy()&&(!boardReads[i]||Date.now()-boardReads[i]>2350))readName(i)
+    if(n%12===0)askFM3(19)
+    await pause()
+   }
+   if(model(i,ch))completed++
+  }
+ }finally{
+  if(scanning===job){
+   job.target=original
+   const restored=online()&&await selectChannel(i,original)
+   if(scanning===job){
+    scanning=null
+    notice(restored?completed+' of '+count+' names read · restored '+letters[original]:'Check FM3 · could not confirm restore to '+letters[original])
+    if(sheet.open)drawSheet()
+   }
+  }
+ }
+}
+setInterval(()=>{
+ if(data.performance&&sheet.open&&selected>=0&&!gearLabel(selected)){
+  const el=$('.options .on span:last-child')
+  if(el)el.textContent=readState(selected,channel(selected))
+ }
+ if(quiet()||prep||data.performance||![2,5].includes(page)||drawer.open||!online()||held||arranging||check||namesJob||channelJob||scanning||document.hidden)return
+ const now=Date.now()
+ if(gridBusy()||lastKnown()||ampRead?.until>now)return
+ if(!sheet.open&&!gridAttempt&&Date.now()>=gridAfter&&activeSlot===data.p&&Object.keys(blocks).length>1){requestGrid();return}
+ const i=(sheet.open?[selected]:[8,...pedalIds()]).find(i=>typeIds[i]!==undefined&&channel(i)!=null&&!model(i)&&
+  (i!==8||now>=ampCooldown)&&now-(boardReads[i]||0)>3500)
+ if(i!=null)readName(i)
+ if(sheet.open&&selected>=0&&!model(selected)&&!drawer.open){const el=$('.options .on span:last-child');if(el&&!gearLabel(selected))el.textContent=readState(selected,channel(selected))}
+},370)
+function tempo(){let t=Date.now(),dt=t-tap;tap=t;if(dt>199&&dt<3001)bpm=Math.round(60000/dt);$('#tempo').textContent=bpm}
+const params=['Gain','Bass','Mid','Treble','Master','Presence','Depth','Bright cap','Input trim','Sag','Bias','High cut']
+function editor(){
+ let values=data.ed[key()]||(data.ed[key()]=[28+data.s*7,48,60,66,50,43,38,32,46,50,64,80])
+ return title()+`<p>Scene ${data.s+1} · ${scenes[data.s]} · Amp settings saved locally</p>`+seg(['Simple','Expert'],expert,'expert')+
+ `<div class="panel"><div class="row"><h2 class="sp">Amp</h2><button onclick="delete data.ed[key()];render()">Reset scene</button></div><div class="params">${params.slice(0,expert?12:5).map((p,i)=>`<label><div class="row"><span class="sp">${p}</span><strong class="active">${(values[i]/10).toFixed(1)}</strong></div><input type="range" value="${values[i]}" oninput="data.ed[key()][${i}]=+this.value;this.previousElementSibling.lastChild.textContent=(this.value/10).toFixed(1);save()"></label>`).join('')}</div></div><p>Demo controls only. No audio processing or hardware edits.</p>`
+}
+function knownDevices(out){
+ if(window.Rig?.knownDevices)Rig.knownDevices(out)
+ else notice('Hardware connections require the Android app')
+}
+function choose(out,ble){if(window.Rig)Rig.choose(out,ble);else notice('Hardware connections require the Android app')}
+function connected(out,name,back){if(out){clearLink();feedback=back;output=name;live=false}else input=name;go(4)}
+function disconnected(){if(prep)prep.lost=true;clearLink();feedback=requested=live=false;input=output='';go(4);notice('MIDI disconnected')}
+function receive(s,n,v){
+ if(prep)return
+ let id=[profile,s,n].join('-')
+ last=(s>=192?'PC ':'CC ')+n+' · Ch '+(s%16+1)+(s<192?' · '+v:'')
+ if($('#monitor'))$('#monitor').textContent=last
+ if(s<192&&!v)return
+ if(learn>=0){
+  for(let k in data.map)if(k.startsWith(profile+'-')&&data.map[k]===learn)delete data.map[k]
+  data.map[id]=learn;learn=-1;render();return
+ }
+ let action=data.map[id]
+ if(action===undefined||scanning)return
+ if(action>=10){
+  if(live){if(loopArmed&&loopReady())pressLoop(action-10);else notice('Enable Looper controls first')}
+  else simulate(action-10)
+  return
+ }
+ if(action<8)scene(action)
+ else preset((data.p+(action===8?511:1))%512)
+}
+const tests22=['Current preset','Current scene','Block status','Channel','Bypass state','Model name','Routing · large','Amp dump · large']
+function modelTools(){
+ if(prep||planner.open)return
+ if(!online()){notice('Enable MIDI output and connect a return port');return}
+ planner.innerHTML=`<div class="row"><h2 class="sp">Model discovery</h2><button id="exitLab" onclick="if(prep)prep.stop=true;else planner.close()">Close</button></div>
+ <p>Reads the current scene’s active channels one at a time. Saved models are skipped. Switch scenes and repeat to add other channels.</p>
+ <button class="on" onclick="probe(-1)">Discover models</button>
+ <pre id="result22" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere;color:var(--g);max-height:26vh;overflow:auto"></pre>
+ <h2>MIDI tests</h2><p>Read only. Choose a block for Channel, Bypass state or Model name. Large replies may interrupt wireless MIDI.</p>
+ <select id="target22" aria-label="Test block">${ids.map((id,i)=>'<option value="'+i+'" '+(i===8?'selected':'')+'>'+label(i)+'</option>').join('')}</select>
+ <p>Compare the active channel of Drive 1, Amp 1 or Delay 1. Keep the channel selected during the test. Numeric IDs are experimental.</p>
+ <div class="row"><button class="on sp" onclick="probe(8)">Compare model reads</button><button onclick="copyComparison()">Copy result</button></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">${tests22.map((t,n)=>'<button onclick="probe('+n+')">'+t+'</button>').join('')}</div>`
+ planner.showModal()
+}
+function describeType(d,roster,expected){
+ const view=new DataView(new ArrayBuffer(4))
+ view.setUint32(0,d[6]|d[7]<<7|d[8]<<14|d[9]<<21|d[10]<<28)
+ const value=view.getFloat32(0)
+ const candidate=roster.find(r=>r.value===value)
+ const n=d[13]+128*d[14]
+ let text=''
+ if(n>0&&n<=96&&d.length>=15+n+Math.ceil(n/7)){
+  for(let a=0;a<n;a++){
+   const shift=a%7+1,j=15+a+Math.floor(a/7)
+   const v=((d[j]<<shift)|(d[j+1]>>(7-shift)))&255
+   if(!v)break
+   if(v<32||v>126){text='';break}
+   text+=String.fromCharCode(v)
+  }
+ }
+ return 'Float '+value+(candidate?' · possible #'+value+' '+candidate.name+(expected?' · '+(expected.value===value?'matches cache':'differs from cache'):''):' · no direct ID')+
+  (text?'\nDisplay · '+text.trim():'')+'\n'+d.map(hexCode).join(' ')
+}
+async function compareType(i,p,title,say){
+ const id=ids[i],pid=typeIds[i]
+ if(![118,58,70].includes(id))throw Error('Select Drive 1, Amp 1 or Delay 1')
+ const status=async()=>unpackBlocks(await queryOne(19,0,0,d=>d.length>0&&d.length%3===0))[i]?.ch
+ const ch=await status()
+ if(ch==null)throw Error('No active channel for '+label(i))
+ const l=data.pedalLayouts['fm3'+p]
+ const name=l?.cacheTitle===title?l.models?.[gearKey(i,ch)]:''
+ const roster=FM3File.FM3_ROSTERS[familyOf[i].toLowerCase()]
+ const expected=roster.find(r=>r.name===name)
+ say(label(i)+' · '+letters[ch]+' · parameter '+pid)
+ say('Saved · '+(name||'Unavailable')+(expected?' #'+expected.value:''))
+ for(const sub of [25,31]){
+  say('↑ SENT · 01 '+hexCode(sub)+' · '+(sub===25?'Numeric test':'Display test'))
+  try{
+   const d=await queryOne(sub===25?25:1,id,pid,d=>d.length>=11&&d[0]===sub&&d[1]===0&&slotOf(d.slice(2))===id&&slotOf(d.slice(4))===pid,1300)
+   say('↓ RECEIVED · '+describeType(d,roster,expected))
+  }catch(e){
+   if(!e.message.startsWith('No matching'))throw e
+   say('No matching reply')
+  }
+ }
+ if(await status()!==ch||decoded(await currentRead(p),2)!==title)throw Error('Preset or channel changed · discard comparison')
+ say('Comparison only · cache unchanged')
+}
+async function probe(n){
+ if(prep||!online())return
+ if((n===6||n===7)&&!confirm('Large MIDI reply. This may interrupt the return connection. Run this test now?'))return
+ resetCheck()
+ const j=prep={lab:true},i=+$('#target22').value,out=$('#result22')
+ const say=t=>{out.textContent+=t+'\n';out.scrollTop=out.scrollHeight}
+ out.textContent=''
+ const lock=on=>{
+  planner.querySelectorAll('button:not(#exitLab),select').forEach(b=>b.disabled=on)
+  $('#exitLab').textContent=on?'Stop':'Close'
+ }
+ lock(true)
+ const start=Date.now()
+ try{
+  await waitMs(180)
+  guard()
+  if(n===1)say('Scene '+((await sceneRead())[0]+1))
+  else if(n===3||n===4){
+   const d=await queryOne(n===3?11:10,ids[i],127,d=>d.length===3&&slotOf(d)===ids[i])
+   say(label(i)+' · '+(n===3?'Channel '+letters[d[2]]:d[2]?'Bypassed':'On'))
+  }else{
+   const d=await currentRead(),p=slotOf(d),title=decoded(d,2)
+   say(num(p)+' · '+title)
+   if(n===8)return await compareType(i,p,title,say)
+   if(activeSlot!==p||data.p!==p||activeName!==title)invalidate()
+   activeSlot=data.p=p;activeName=presetLabels[p]=title;lastActive=Date.now();saveNames()
+   if(n!==0){
+    const raw=await queryOne(19,0,0,d=>d.length>0&&d.length%3===0)
+    blocks=unpackBlocks(raw);readAt=Date.now();stale=cachedPreview=false
+    if(n===2)say(Object.keys(blocks).length+' supported blocks')
+    else if(n===6){
+     const cells=decodeGrid(await queryOne(1,0,46,d=>d.length>=582,2800))
+     if(!cells.length)throw Error('Routing reply did not match blocks')
+     routing=cells;cachedGrid=false
+     layout().grid={name:title,signature:Object.keys(blocks).join(),cells:cells.map(({path,...c})=>c)}
+     save();say('Routing saved · '+cells.length+' cells')
+    }else{
+     const list=n===-1?Object.keys(blocks).map(Number):[n===7?8:i]
+     // Resume after a silent block so it cannot starve later effects.
+     if(n===-1){
+      const last=list.indexOf(layout().pausedModel)
+      if(last>=0)list.push(...list.splice(0,last+1))
+     }
+     for(const b of list){
+      guard()
+      const ch=channel(b),k=gearKey(b,ch),prefix=label(b)+' · '
+      if(ch==null||typeIds[b]==null){say(prefix+'Absent or unsupported');continue}
+      const cached=cachedName(b,ch)
+      if(n===-1&&cached){say(prefix+letters[ch]+' · Saved · '+cached);continue}
+      say(prefix+letters[ch]+' · Reading…')
+      const x={models:{}}
+      j.model={i:b,x,k}
+      delete pending[b]
+      if(n===7){
+       cancelAmpRead();ampCooldown=0
+       readAmp(true)
+      }else readName(b)
+      const until=Date.now()+(n===7?2500:1500)
+      while(!x.models[k]&&!j.ambiguous&&Date.now()<until){await waitMs(45);guard()}
+      j.model=null
+      delete pending[b]
+      if(j.ambiguous){say('Unverified · '+j.ambiguous+' · first entry, skipped');j.ambiguous=false;continue}
+      if(!x.models[k]){
+       if(n===-1){layout().pausedModel=b;save()}
+       throw Error('No usable model reply. Run Discover models again to resume.')
+      }
+      const status=await queryOne(19,0,0,d=>d.length>0&&d.length%3===0)
+      if(unpackBlocks(status)[b]?.ch!==ch||decoded(await currentRead(p),2)!==title)throw Error('Preset or channel changed')
+      remember(b,ch,x.models[k]);say(prefix+letters[ch]+' · '+x.models[k])
+     }
+    }
+   }
+  }
+  if(n===-1){delete layout().pausedModel;save()}
+  say('Finished · '+(Date.now()-start)+' ms')
+ }catch(e){say('Stopped · '+e.message)}
+ finally{
+  if(j.model)delete pending[j.model.i]
+  cancelAmpRead();prep=receiver=null;lock(false)
+ }
+}
+
+function config(){
+ const ports=(out,label)=>`<div class="panel"><h2>${label}</h2><p id="${out?'dest':'src'}"></p><div class="row"><button class="sp" onclick="choose(${out},true)">Scan BLE</button><button class="sp" onclick="choose(${out},false)">USB / MIDI</button></div><button onclick="knownDevices(${out})">Known devices · No scan</button><p>Paired or connected BLE devices may appear here even if scanning fails. Select only your MIDI hardware.</p></div>`
+ return `<div class="row"><h1 class="sp">Set up</h1><button onclick="if(window.Rig?.updates)Rig.updates();else notice('Updates require the Android app')">Updates · 0.15.0</button></div><button class="on" onclick="modelTools()">Discover models &amp; MIDI tests</button><section class="panel"><h2>Preset Sync</h2><label class="row"><span class="sp">First user preset</span><input type="number" min="1" max="511" value="${data.firstUser}" onchange="this.value=data.firstUser=Math.max(1,Math.min(511,Math.round(+this.value)));save()"></label>
+ <label class="row"><span class="sp">Performance mode · pause background model and routing discovery</span><input type="checkbox" style="width:24px" ${data.performance?'checked':''} onchange="data.performance=this.checked;save()"></label><h2>Stage view</h2>
+ <label class="row"><span class="sp">Hide Cab on Stage</span><input id="hideCab" type="checkbox" ${data.hideCab?'checked':''} onchange="data.hideCab=this.checked;save()"></label>
+ <p>Visibility only. Cab stays in Pedals and Flow. Set a custom order for Stage in Pedals → Arrange.</p><label class="row"><span class="sp">Wah uses Auto-Engage</span><input type="checkbox" style="width:24px;accent-color:var(--g)" ${data.autoWah?'checked':''} onchange="data.autoWah=this.checked;save()"></label>
+ <p>Shows AUTO alongside the reported bypass state. Set the modifier on the FM3.</p></section>
+ <details class="panel" ontoggle="drawLog()"><summary>MIDI diagnostics</summary>
+ <p>Newest first · Sent shows app requests. Received shows decoded replies. Hex shows request arguments or up to 32 response bytes.</p>
+ <div class="row"><button class="sp on" id="copyLog" onclick="copyLogText()">Copy full log</button><button onclick="diagnostics.length=0;drawLog()">Clear log</button></div>
+ <div class="row logTabs">${['All','TX','RX'].map((k,i)=>'<button class="sp" data-log="'+k+'" onclick="logFilter=this.dataset.log;drawLog()">'+['All','↑ Sent','↓ Received'][i]+'</button>').join('')}</div>
+ <div id="trace"></div></details><p>${live?'Output enabled. Live means the last read received preset and scene replies.':'Demo mode · No MIDI sent. Names and tones are examples.'}</p>`+ports(true,'FM3 output')+`<div class="panel">
+ <label class="row"><span class="sp">MIDI channel</span><select onchange="data.ch=+this.value;sent={};save()">${Array.from({length:16},(_,i)=>`<option ${i+1===data.ch?'selected':''}>${i+1}</option>`).join('')}</select></label>
+ <label class="row"><span class="sp">Scene Select CC</span><input type="number" min="1" max="127" value="${data.cc}" onchange="this.value=data.cc=Math.min(127,Math.max(1,Math.round(+this.value)));save()"></label>
+ <p>Auto uses FM3 SysEx with a return port. Otherwise it uses Program Change for presets and CC for scenes. Save unsaved edits before switching presets.</p>
+ <button ${output?'':'disabled'} class="on" onclick="toggleOutput()">${live?'Return to demo':'Enable MIDI output'}</button>
+ <label class="row"><span class="sp">Preset command</span><select id="presetMode" onchange="data.presetMode=this.value;save()"><option value="auto">Auto</option><option value="sx" ${data.presetMode==='sx'?'selected':''}>FM3 SysEx</option><option value="pc" ${data.presetMode==='pc'?'selected':''}>Program Change</option></select></label>
+ <label class="row"><span class="sp">Scene command</span><select onchange="data.sceneMode=this.value;save()"><option value="auto">Auto</option><option value="sx" ${data.sceneMode==='sx'?'selected':''}>FM3 SysEx</option><option value="cc" ${data.sceneMode==='cc'?'selected':''}>CC</option></select></label>
+ <button ${live?'':'disabled'} onclick="checkLink()">Test FM3 connection</button>
+ <p id="linkInfo" style="white-space:pre-line" role="status"></p></div>
+ <details class="panel"><summary>Stage effect CC assignments</summary>
+ <label class="row"><span class="sp">Wah 1 bypass CC</span><input id="wahCC" type="number" min="1" max="119" placeholder="Auto" value="${data.bypass[ids.indexOf(94)]||''}" onchange="assignCC(ids.indexOf(94),this.value)"></label>
+ <p>Leave blank for SysEx. If Wah switches back, check Auto-Engage on the FM3. For CC control, match MIDI/Remote → Bypass → Wah 1 and select Value mode.</p>
+ <p>Optional CC overrides for instance 1. Leave blank for direct FM3 bypass. Check for CC conflicts before use.</p>
+ ${fxOrder.map(i=>`<label class="row" style="margin-top:8px"><span class="sp">${effects[i]}</span><input type="number" min="1" max="119" placeholder="Off" value="${data.bypass[i]||''}" onchange="assignCC(${i},this.value)"></label>`).join('')}</details>`+ports(false,'Foot controller')+
+ `<div class="panel"><select onchange="profile=+this.value;learn=-1;render()"><option value="0">M-VAVE Chocolate</option><option value="1" ${profile?'selected':''}>Graviton M1 · 10 switches</option></select>
+ <p>Choose an action, then press a switch sending PC or nonzero CC. Each profile remembers its own assignments.</p><strong id="monitor">${last||'Waiting for MIDI'}</strong>
+ ${[...scenes.map((_,i)=>'Scene '+(i+1)),'Previous preset','Next preset',...loopNames.map(n=>'Looper · '+n)].map((a,i)=>{
+ let k=Object.keys(data.map).find(k=>k.startsWith(profile+'-')&&data.map[k]===i)
+ let [,s,n]=k?k.split('-'):[]
+ return `<div class="row"><span class="sp">${a}</span><button onclick="learn=learn===${i}?-1:${i};render()">${learn===i?'Cancel learn':k?(+s>=192?'PC ':'CC ')+n+' / Ch '+(s%16+1):'Learn'}</button>${k?`<button aria-label="Clear mapping" onclick="delete data.map['${k}'];render()">×</button>`:''}</div>`
+ }).join('')}</div><button onclick="if(window.Rig)Rig.disconnect();disconnected()">Disconnect all</button>`
+}
+let previous=5,boardOrigin=5
+const fxOrder=[4,0,7,5,1,6,2,3]
+const symbols=['M14 2L4 14h7l-1 8 10-13h-8z','M2 8q5-7 10 0t10 0M2 16q5-7 10 0t10 0','M4 4v16M9 6v12M14 8v8M19 10v4','M12 11a1 1 0 1 0 .1 0M12 6a6 6 0 1 0 .1 0M12 2a10 10 0 1 0 .1 0','M3 6v12M21 6v12M7 3v18M17 3v18M11 8v8M13 8v8','M2 12q5-18 10 0t10 0M2 12q5 18 10 0t10 0','M2 4l6 16 6-16 6 16M2 12h20','M7 19V4m-5 5 5-5 5 5M17 5v15m-5-5 5 5 5-5']
+function mask(){return data.fx[key()]??[17,9,1,13,14,29,42,140][data.s]}
+let sent={}
+data.bypass=data.bypass||{}
+function assignCC(i,value){
+ const cc=Number(value)
+ if(!value)delete data.bypass[i]
+ else if(!Number.isInteger(cc)||cc<1||cc>119||cc===data.cc||Object.entries(data.bypass).some(([k,v])=>+k!==i&&v===cc)){
+  notice('Use a unique CC from 1 to 119, separate from Scene Select')
+ }else data.bypass[i]=cc
+ sent={}
+ render()
+}
+// Block IDs and FM3-specific type selectors, first instance per Stage tile.
+const ids=[118,78,70,66,46,90,82,110,58], typeIds=[0,0,6,0,12,0,0,0,6]
+const examples=[
+ ['T808 Mod','Rat Distortion','FET Boost','Fuzz Face'],
+ ['Analog Stereo','Digital Mono','Vintage Chorus','Dimension'],
+ ['Digital Mono','Analog Stereo','2290 w/ Modulation','Tape Echo'],
+ ['Small Room','Large Hall','Plate','Spring'],
+ ['Studio FF','Dynami-Comp Soft','Optical','Citrus Juicer'],
+ ['Script 90','Block 90','Classic Vibe','Barberpole'],
+ ['Digital Mono','Analog Stereo','Jet','Through Zero'],
+ ['Detune','Fixed Harmony','Whammy','Octave'],
+ ['Deluxe Verb','Plexi 50W','Brit 800 2203 High','USA Mk IV']]
+const letters='ABCD',sheet=$('#channels')
+data.channels??={}
+let blocks={},known={},pending={},selected=-1,held=null,refreshTimer,checkTimer,readAt=0
+const online=()=>live&&feedback&&!!window.Rig?.query
+const diagnostics=[]
+let logFilter='All'
+const hexCode=x=>x.toString(16).padStart(2,'0')
+function explain(dir,fn,d){
+ const tx=dir==='TX',id=tx?d[0]:slotOf(d),v=tx?d[1]:d[2]
+ const block=n=>ids.includes(n)?familyOf[ids.indexOf(n)]+' '+instance[ids.indexOf(n)]:'Block '+n
+ if(dir==='Unverified')return block(d[0])+' · First entry unverified, skipped'
+ if(dir==='Grid mismatch')return 'Routing did not match the active blocks'
+ if(fn===192)return 'Program change '+d[0]+' · MIDI channel '+d[1]
+ if(fn===176)return 'CC '+d[0]+' → '+d[1]+' · MIDI channel '+d[2]
+ if(fn===39)return 'Recall preset '+num(id)
+ if(fn===19)return tx?'Request pedal states and channels':'Block status · '+Math.floor(d.length/3)+' entries'
+ if(fn===3)return 'Read stored preset '+num(id)
+ if(fn>=119&&fn<=121)return ['Preset header','Preset data','Preset end'][fn-119]
+ if(fn===31)return 'Request '+block(id)+' parameters to identify model'
+ if(fn===116)return block(id)+' · Parameter transfer started'
+ if(fn===117)return 'Parameter data · Section '+d[0]
+ if(fn===118)return 'Parameter transfer ended'
+ if(fn===11)return tx&&v===127?'Request '+block(id)+' channel':(tx?'Select ':'')+block(id)+' · Channel '+(letters[v]||'?')
+ if(fn===10)return tx&&v===127?'Request '+block(id)+' bypass state':block(id)+(v?' · Bypassed':' · On')
+ if(fn===12)return tx?(v===127?'Request current scene':'Select scene '+(v+1)):'Current scene '+(d[0]+1)
+ if(fn===13)return tx?(v?'Request preset '+num(id)+' name':'Request current preset'):'Preset '+num(id)+' · '+decoded(d,2)
+ if(fn===14)return tx?(v===127?'Request current scene name':'Request scene '+(v+1)+' name'):'Scene '+(d[0]+1)+' · '+decoded(d,1)
+ if(fn===15)return tx?(v===127?'Request looper status':'Looper · '+loopNames[v]):'Looper · '+loopLabel(d[0])
+ if(fn===25)return id===166?'Request loop playback position':'Numeric test · '+block(id)
+ if(fn===1){
+  if(tx)return id===0&&v===46?'Request signal routing':'Request '+block(id)+' model name'
+  if(d[0]===46)return 'Signal routing response'
+  if(d[0]===25)return d[2]===38?'Loop playback position':d[2]===35?'Tuner reading':'Numeric response · '+block(d[2])
+  return block(d[2]+128*d[3])+' · Parameter response'
+ }
+ return 'MIDI function '+hexCode(fn)
+}
+function trace(dir,fn,d){
+ const now=new Date(),time=now.toTimeString().slice(0,8)+'.'+String(now.getMilliseconds()).padStart(3,'0')
+ const raw=hexCode(fn)+' · '+d.slice(0,32).map(hexCode).join(' ')+(d.length>32?' … '+d.length+' bytes':'')
+ const entry={dir,time,raw,desc:explain(dir,fn,d),fn}
+ diagnostics.unshift(entry)
+ if(diagnostics.length>200)diagnostics.pop()
+ if(dir==='TX'&&[19,31].includes(fn)){
+  entry.wait=true
+  setTimeout(()=>{
+   if(entry.wait&&diagnostics.includes(entry)){
+    entry.warning=fn===31?'No transfer end within 2.5 s':'No status reply within 2.5 s'
+    drawLog()
+   }
+  },2500)
+ }
+ if(dir==='RX'&&(fn===19||fn===118)){
+  const request=diagnostics.find(e=>e.wait&&e.fn===(fn===19?19:31)&&!e.warning)
+  if(request)request.wait=false
+ }
+ drawLog()
+}
+const logLabel=e=>e.dir==='TX'?'↑ SENT':e.dir==='RX'?'↓ RECEIVED':'! CHECK'
+function drawLog(){
+ const box=$('#trace')
+ if(!box||!box.closest('details').open)return
+ const list=diagnostics.filter(e=>logFilter==='All'||e.dir===logFilter)
+ box.innerHTML=list.map(e=>`<div class="event ${e.dir==='TX'?'outgoing':e.dir==='RX'?'incoming':'issue'}"><b>${logLabel(e)}</b><time>${e.time}</time><div>${safe(e.desc)}</div>${e.warning?'<strong>'+e.warning+'</strong>':''}<code>${e.raw}</code></div>`).join('')||'<p>No messages in this view</p>'
+ for(const b of document.querySelectorAll('[data-log]'))b.classList.toggle('on',b.dataset.log===logFilter)
+ $('#copyLog').disabled=!diagnostics.length
+}
+function logCopied(ok){notice(ok?'MIDI diagnostics copied':'Clipboard unavailable')}
+async function copyComparison(){
+ const result=$('#result22').textContent
+ if(!result)return notice('Run a comparison first')
+ const report='Fractal Remote 0.15.0 · FM3 test\n'+result
+ if(window.Rig?.copyDiagnostics)return Rig.copyDiagnostics(report)
+ try{await navigator.clipboard.writeText(report);logCopied(true)}catch{logCopied(false)}
+}
+async function copyLogText(){
+ const report=['Fractal Remote 0.15.0 · '+link+' · newest first','TX = app requests / arguments · RX = decoded MIDI payload, first 32 bytes',...diagnostics.map(e=>e.time+' '+logLabel(e)+' · '+e.desc+(e.warning?' · '+e.warning:'')+' ['+e.raw+']')].join('\n')
+ if(window.Rig?.copyDiagnostics)return Rig.copyDiagnostics(report)
+ try{await navigator.clipboard.writeText(report);logCopied(true)}catch{logCopied(false)}
+}
+const askFM3=(fn,id=0,v=0)=>{if(online()){trace("TX",fn,[id,v]);Rig.query(fn,id,v)}}
+const channel=i=>live?blocks[i]?.ch:(data.channels[key()]?.[i]??(i===8?2:0))
+
+const model=(i,ch=channel(i))=>live?(known[i]?.[ch]||''):examples[i][ch]
+const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+function invalidate(samePreset=false){
+ if(scanning)notice('Scan interrupted · verify original channel '+letters[scanning.original]+' on FM3')
+ scanning=null;channelJob?.resolve(false);channelJob=null
+ if(!samePreset){cachedGrid=false;resetClock();demoLoop=0}
+ cancelAmpRead()
+ boardReads={}
+ if(!samePreset){arranging=false;pinnedOnly=false;sceneCache.clear()}
+ cachedPreview=false;ignoreBlocksUntil=0;clearTimeout(sceneRetry)
+ awaiting={};pending={};if(!samePreset){loopFlags=null;loopArmed=false;loopTime=loopSent=0}
+ if(samePreset){
+  stale=!!readAt
+ }else{
+  blocks={};known={};readAt=0;stale=false
+  routing=[];gridAfter=Math.max(gridUntil,gridAfter);gridUntil=0;gridAttempt=false;gridRetries=0
+ }
+ if(drawer.open)drawer.close()
+ if(sheet.open)sheet.close()
+ clearTimeout(refreshTimer);clearTimeout(checkTimer)
+}
+function refresh(delay=0){
+ clearTimeout(refreshTimer)
+ refreshTimer=setTimeout(()=>{if([2,5,6,8].includes(page)||sheet.open)askFM3(19)},delay)
+}
+/* Modified FM3 AMP_ROSTER from forgefx-midi (src/gen3/fm3/rosters.generated.ts). Reduced to ordered display names.
+fractal-midi
+Copyright 2026 Stephen Staker
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+---
+
+TRADEMARKS
+
+This project is an unaffiliated community library. "Fractal Audio",
+"AM4", "Axe-Fx", "Axe-Fx II", "Axe-Fx III", "FM3", "FM9", "VP4", and
+related product names are trademarks of Fractal Audio Systems, Inc.
+
+This project neither claims endorsement from, nor affiliation with,
+Fractal Audio Systems. It is a software library that builds and
+parses MIDI / SysEx wire bytes for Fractal Audio hardware the
+consuming application's user already owns. Decode work is based on
+publicly-documented protocol information, including Fractal Audio's
+own "MIDI for Third-Party Devices" specifications, plus community
+analysis of the protocol and of data files shipped with Fractal's
+editor software, carried out solely for interoperability.
+
+The package name `fractal-midi` uses the "Fractal" trademark
+descriptively (nominative fair use) to identify the hardware family
+this library targets. The library does not embed Fractal Audio
+firmware, factory presets, branding assets, or any other Fractal-
+copyrighted material.
+
+---
+
+THIRD-PARTY SOFTWARE
+
+This library includes gen-3 (Axe-Fx III / FM3 / FM9) protocol data
+derived from:
+
+  - fractal-syx-codec  (Apache License, Version 2.0)
+    Copyright 2026 Andrew Mercurio ("BoodieTraps")
+    https://github.com/drewmerc302/fractal-syx-codec
+    The gen-3 preset-file format spec (FORMAT.md) and the read-ordinal
+    effect-type roster tables (shipped as the gen-3 read rosters /
+    body-decode tables). The Huffman/CRC codec is a clean-room
+    reimplementation from that spec; the roster name tables are derived
+    from its data, independently cross-validated against our own
+    hardware captures.
+
+---
+
+Portions of this package are derived from the mcp-midi-control project
+(Apache License, Version 2.0).
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for describing the origin of the Work and
+      reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may accept support,
+      warranty, indemnity, or other liability obligations and/or rights
+      consistent with this License. However, in accepting such obligations,
+      You may act only on Your own behalf and on Your sole responsibility,
+      not on behalf of any other Contributor, and only if You agree to
+      indemnify, defend, and hold each Contributor harmless for any
+      liability incurred by, or claims asserted against, such Contributor
+      by reason of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright 2026 Stephen Staker
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+ */
+const ampNames=["59 Bassguy Bright", "65 Bassguy Normal", "Vibrato Verb", "Deluxe Verb Vibrato", "Double Verb Vibrato", "JR Blues", "Class-A 15W TB", "Class-A 30W", "Class-A 30W TB", "Brit JM45", "Plexi 50W Normal", "Plexi 50W High 1", "1987X Normal", "1987X Treble", "Brit 800 2204 High", "Brit Super", "Hipower Normal", "Hipower Brilliant", "USA MK IV Rhythm 1", "USA Pre Clean", "USA MK IV Rhythm 2", "USA MK IIC+", "USA MK IIC+ Bright", "USA MK IV Lead", "USA MK IV Lead Bright", "Recto2 Orange Vintage", "Recto2 Orange Modern", "Recto2 Red Vintage", "Recto2 Red Modern", "Euro Blue", "Euro Red", "Shiver Clean", "Shiver Lead", "Euro Uber", "Solo 99 Clean", "Solo 100 Rhythm", "Solo 100 Lead", "Friedman BE V1", "Friedman HBE V1", "PVH 6160 Block Lead", "Mr Z MZ-38", "CA3+ Rhythm", "CA3+ Lead", "Wrecker Rocket", "Cornfed M50", "Carol-Ann OD-2", "Fryette D60 Less", "Fryette D60 More", "Brit Brown", "Citrus RV50", "Jazz 120", "Energyball", "ODS-100 Clean", "ODS-100 HRM", "FAS Rhythm", "FAS Lead 1", "FAS Lead 2", "FAS Modern", "Das Metall", "Brit Pre", "Buddah DuoMaster", "Matchbox Chiefman 1", "Matchbox Chiefman 2", "Cameron CCV 1A", "Cameron CCV 2A", "SV Bass 2", "Tube Pre", "FAS Brown", "Big Hair", "Solo 99 Lead", "Supertweed", "Texas Star Lead", "FAS Wreck", "Brit JVM OD1 Orange", "Brit JVM OD2 Orange", "FAS 6160", "Legend 100", "USA MK IV Lead Mid", "USA MK IV Lead Mid Bright", "Princetone 5F2", "Blankenship Leeds", "5153 100W Green", "5153 100W Blue", "5153 100W Red", "Solo 88 Rhythm", "Div/13 CJ", "Herbie CH2-", "Herbie CH2+", "Herbie CH3", "Dirty Shirley 1", "Dizzy V4 Blue 2", "Dizzy V4 Blue 3", "Dizzy V4 Blue 4", "Suhr Badger 18", "Suhr Badger 30", "Princetone AA964", "Supremo Trem", "Atomica Low", "Atomica High", "Deluxe Tweed Jumped", "Spawn Q-Rod OD2-1", "Spawn Q-Rod OD2-2", "Spawn Q-Rod OD2-3", "Brit Silver", "Spawn Nitrous 2", "FAS Crunch", "Two Stone J35 PAB", "Fox ODS", "Hot Kitty", "Band-Commander", "Super Verb Vibrato", "Vibra-King", "Gibtone Scout", "PVH 6160+ Lead", "Solo 100 Clean", "USA Pre LD2 Green", "USA Pre LD2 Yellow", "CA3+ Clean", "Fox ODS Mid", "Brit JVM OD1 Green", "Brit JVM OD2 Green", "Vibrato Lux", "Brit 800 Mod", "Nuclear-Tone", "Bludojai Clean", "Bludojai Lead PAB", "Plexi 100W High", "Plexi 100W Normal", "Ruby Rocket Bright", "AC-20 EF86 Bass", "Princetone Reverb", "Comet Concourse", "FAS Modern II", "Carol-Ann Triptik Modern", "Carol-Ann Triptik Classic", "Carol-Ann Triptik Clean", "Thordendal Vintage", "Thordendal Modern", "ODS-100 HRM Mid", "Euro Blue Modern", "Euro Red Modern", "Plexi 50W Jumped", "AC-20 EF86 Treble", "Comet 60", "Hipower Jumped", "Plexi 100W Jumped", "Brit JM45 Jumped", "1987X Jumped", "Recto1 Orange Normal", "Recto1 Red", "ODS-100 Ford PAB", "Bogfish Strato", "Bogfish Brown", "5F1 Tweed", "Wrecker Express", "Two Stone J35", "ODS-100 Ford", "Mr Z MZ-8", "Car Ambler", "USA Metro Blues", "Wrecker Liverpool", "Citrus Terrier", "Citrus A30 Clean", "Citrus A30 Dirty", "Div/13 FT37 Low", "Div/13 FT37 High", "Matchbox D-30", "FAS Class-A", "USA Bass 400 1", "USA Bass 400 2", "Citrus Bass 200", "FAS Bass", "Tremolo Lux", "FAS Brootalz", "Recto1 Orange Modern", "Angle Severe 1", "Angle Severe 2", "USA Pre LD2 Red", "USA Pre LD1 Red", "Texas Star Clean", "AC-20 12AX7 Treble", "Vibrato Verb AA", "Vibrato Verb AB", "Carol-Ann Tucana Lead", "JR Blues Fat", "Solo 88 Lead", "Brit AFS100 1", "Brit AFS100 2", "Class-A 30W Hot", "Dizzy V4 Silver 3", "Dizzy V4 Silver 2", "Dizzy V4 Silver 4", "1959SLP Normal", "1959SLP Treble", "1959SLP Jumped", "FAS Modern III", "ODS-100 Ford PAB Mid", "Mr Z Highway 66", "6G4 Super", "6G12 Concert", "65 Bassguy Bass", "Vibra-King Fat", "Spawn Q-Rod OD1-1", "Spawn Q-Rod OD1-2", "Spawn Q-Rod OD1-3", "Carol-Ann Tucana Clean", "Brit JVM OD1 Red", "Brit JVM OD2 Red", "Cameron CCV 1B", "Cameron CCV 2B", "Cameron CCV 2C", "Cameron CCV 2D", "Friedman Small Box", "5153 50W Blue", "Div/13 CJ Boost", "USA MK IIC+ Deep", "USA MK IIC+ Deep Bright", "5F8 Tweed Bright", "Double Verb Silverface", "Vibrato Verb Custom", "JMPre-1 OD1", "JMPre-1 OD2", "JMPre-1 OD1 Bass Shift", "JMPre-1 OD2 Bass Shift", "Deluxe Verb Normal", "Double Verb Normal", "Super Verb Normal", "Bludojai Lead", "Plexi 50W 6550", "FAS Hot Rod", "PVH 6160+ Crunch", "PVH 6160+ Clean", "Solo 88 Clean", "Class-A 30W Bright", "Plexi 50W High 2", "Spawn Nitrous 1", "Ruby Rocket", "AC-20 12AX7 Bass", "Plexi 100W 1970", "JS410 Lead Orange", "JS410 Lead Red", "JS410 Crunch Orange", "JS410 Crunch Red", "Friedman BE V2", "Friedman HBE V2", "Dweezil's Bassguy", "Friedman BE V3", "Friedman HBE V3", "USA MK IIC++", "Legend 100 II", "Capt Hook 2B", "Capt Hook 3B", "Capt Hook 2A", "Capt Hook 3A", "Capt Hook 1A", "Capt Hook 1B", "Dirty Shirley 2", "Brit 800 #34", "5F1 Tweed EC", "Friedman BE V1 Fat", "Friedman HBE V1 Fat", "Plexi 2204", "Friedman HBE C45", "Porta-Bass", "SV Bass 1", "FAS Skull Crusher", "USA JP IIC+ Red", "USA JP IIC+ Yellow", "USA JP IIC+ Green", "Wrecker Express Bright", "Wrecker Liverpool Bright", "Matchbox D-30 EF86", "FAS Express", "Triple Crest 2", "Triple Crest 3", "PVH 6160+ Crunch Bright", "PVH 6160+ Clean Bright", "Plexi 50W 6CA7", "Solo 99 Lead Bright", "Archean", "Archean Bright", "Archean Clean", "59 Bassguy Jumped", "Deluxe Tweed", "USA JP IIC+ Red Shred", "USA JP IIC+ Yellow Shred", "Friedman BE C45", "Friedman BE 2010", "Friedman HBE 2010", "FAS Buttery", "59 Bassguy Normal", "5F8 Tweed Normal", "5F8 Tweed Jumped", "JMPre-1 Clean1", "JMPre-1 Clean1 Bass Shift", "JMPre-1 Clean2", "JMPre-1 Clean2 Bass Shift", "Diamante Fire", "PVH 6160 Block Crunch", "Plexi Studio 20", "Plexi 50W 6CA7 Jumped", "Herbie MK3", "59 Bassguy RI Jumped", "Revv Gen Purple 1", "Revv Gen Purple 2", "Revv Gen Purple 3", "Revv Gen Red 1", "Revv Gen Red 2", "Revv Gen Red 3", "Revv Gen Green 1", "Revv Gen Green 2", "Revv Gen Green 3", "JS410 Lead Green", "5153 100W Stealth Blue", "Brit 800 2203 High", "5153 100W Stealth Green", "5153 100W Stealth Red", "USA MK V Green", "Brit 800 2204 Low", "Brit 800 2203 Low", "USA MK V Red IIC+", "USA MK V Red IIC+ Bright", "USA MK V Red MKIV", "USA MK V Red MKIV Bright", "USA MK V Red XT", "USA MK V Red XT Bright", "Class-A 30W Brilliant", "FAS Stealth Blue", "Brit 800 Studio 20", "Supro Black Magick", "Deluxe 6G3"]
+// An amp display-string request can return the label for ordinal zero.
+// Read the actual type ordinal from a complete Amp 1 parameter burst instead.
+let ampRead=null,ampCooldown=0
+function cancelAmpRead(){
+ if(ampRead)ampCooldown=ampRead.until
+ ampRead=null
+}
+function readAmp(force=false){
+ const ch=channel(8),now=Date.now()
+ if(ch==null||(!force&&model(8))||now<ampCooldown||ampRead?.until>now)return
+ ampRead={ch,slot:data.p,until:now+2200,count:0,received:0,section:0}
+ boardReads[8]=now
+ askFM3(31,58,0)
+}
+function ampFrame(fn,d){
+ const job=ampRead
+ if(!job)return
+ if(job.until<Date.now()||job.slot!==data.p||channel(8)!==job.ch){cancelAmpRead();return}
+ if(fn===116){
+  const count=d[2]+128*d[3]
+  if(job.count||d.length<4||d[0]!==58||d[1]!==0||count<7||count>4096){cancelAmpRead();return}
+  job.count=count
+  return
+ }
+ if(!job.count)return
+ if(fn===117){
+  if(d.length<5||(d.length-2)%3||d[0]!==job.section++){cancelAmpRead();return}
+  for(let j=2;j<d.length;j+=3){
+   if(job.received++===6)job.ordinal=d[j]+128*d[j+1]+16384*(d[j+2]&3)
+  }
+  if(job.received>job.count)cancelAmpRead()
+  return
+ }
+ ampRead=null
+ if(d.length||job.received!==job.count||!Number.isInteger(job.ordinal))return
+ remember(8,job.ch,ampNames[job.ordinal]||('Amp type #'+job.ordinal))
+ if(sheet.open)drawSheet()
+ if(drawer.open)showGear()
+ if([2,5].includes(page)&&!held&&!sheet.open)render()
+}
+function readName(i){
+ if(!online()||!blocks[i]||typeIds[i]===undefined||channelJob?.i===i)return
+ if(pending[i]?.ch===channel(i)&&Date.now()-pending[i].time<250)return
+ boardReads[i]=Date.now();pending[i]={ch:channel(i),time:Date.now()}
+ askFM3(1,ids[i],typeIds[i])
+}
+function packet(fn,d){
+ if(!online())return
+ trace("RX",fn,d)
+ if(fn>=119&&fn<=121){dumpJob?.(fn,d);return}
+ if(prep){
+  if(!prep.model){receiver?.(fn,d);return}
+  if(fn!==1&&!(fn>=116&&fn<=118))return
+ }
+ // Only accept a complete
+ // grid during a request, after matching every active block ID.
+ if(fn===1&&gridBusy()&&d.length>=582){acceptGrid(d);return}
+ if(fn>=116&&fn<=118){ampFrame(fn,d);return}
+ if(fn===1&&d.length===15&&d[0]===25&&d[1]===0&&d[2]===38&&d[3]===1&&d[4]===14&&d[5]===0){
+  const f=new DataView(new ArrayBuffer(4))
+  f.setUint32(0,d[6]|d[7]<<7|d[8]<<14|d[9]<<21|d[10]<<28)
+  const pos=f.getFloat32(0)
+  if(pos>=0&&pos<=1&&hasLoop()&&clock.flags&14){
+   clock.pos=pos;clock.at=clock.marker=performance.now()
+  }
+  return
+ }
+ if(fn===1&&d[0]===25&&d[2]===35&&d[4]===2){frequency(d);return}
+ if(fn>=12&&fn<=14){if(namesJob)indexedReply(fn,d);else readReport(fn,d);return}
+ if(fn===15&&d.length===1&&d[0]<64){
+  transport(d[0]);loopFlags=d[0];loopTime=Date.now()
+  if(page===8)drawLoop()
+  return
+ }
+ if(fn===10&&d.length===3&&d[2]<=1){
+  const i=ids.indexOf(d[0]+128*d[1])
+  if(!awaiting[i]||!blocks[i]||lastKnown())return
+  blocks[i].on=d[2]===0
+  bypassStatus(i,blocks[i].on)
+  if([2,5].includes(page)&&!held&&!sheet.open)render()
+  return
+ }
+ if(fn===19&&d.length%3===0){
+  if(Date.now()<ignoreBlocksUntil)return
+  const next=unpackBlocks(d),before=readAt?JSON.stringify(blocks):null,busy=Object.keys(awaiting).length
+  for(const i in next)bypassStatus(i,next[i].on)
+  if(!Object.keys(next).length)return
+  const recovered=stale
+  stale=cachedPreview=false
+  if(readAt&&Object.keys(blocks).join()!==Object.keys(next).join()){
+   sceneCache.clear()
+   routing=[];gridAttempt=false;gridAfter=gridUntil;gridUntil=0
+  }
+  if(next[8]?.ch!==channel(8)){
+   cancelAmpRead();delete boardReads[8]
+   if(!next[8])delete known[8]
+  }
+  blocks=next;readAt=Date.now();snapshot()
+  if(channelJob){
+   const i=channelJob.i
+   confirmChannel(i,channel(i))
+   if(!data.performance&&!channelJob&&!scanning)readName(i)
+  }
+  restoreGrid()
+  if(page===8)drawLoop()
+  if(drawer.open&&before!==JSON.stringify(next))drawer.close()
+  if(sheet.open&&!blocks[selected]){sheet.close();return}
+  if(!data.performance&&sheet.open&&!drawer.open&&!scanning&&!model(selected)&&!pending[selected])readName(selected)
+  if(!recovered&&before===JSON.stringify(next)&&busy===Object.keys(awaiting).length)return
+ }else if(fn===11&&d.length===3){
+  const i=ids.indexOf(d[0]+128*d[1])
+  if(!blocks[i]||d[2]>=blocks[i].count)return
+  if(blocks[i].ch!==d[2])delete pending[i]
+  if(i===8&&channel(i)!==d[2]){cancelAmpRead();delete boardReads[8]}
+  blocks[i].ch=d[2];confirmChannel(i,d[2]);if(!data.performance||scanning)readName(i)
+ }else if(fn===1&&d.length>=17){
+  const i=ids.indexOf(d[2]+128*d[3]),n=d[13]+128*d[14]
+  if(!pending[i]||Date.now()-pending[i].time>2000||pending[i].ch!==channel(i)||
+    d[4]+128*d[5]!==typeIds[i]||!n||n>96||d.length<15+n+Math.ceil(n/7)||(d[0]===4&&d[1]===1))return
+  let name=''
+  for(let a=0;a<n;a++){
+   let shift=a%7+1,j=15+a+Math.floor(a/7)
+   const byte=((d[j]<<shift)|(d[j+1]>>(7-shift)))&255
+   if(!byte)break
+   if(byte<32||byte>126)return
+   name+=String.fromCharCode(byte)
+  }
+  delete pending[i]
+  // Some FM3 builds return the first roster entry for every amp type read.
+  const firstName={Amp:ampNames[0],Drive:'Rat Distortion',Delay:'Digital Mono'}[familyOf[i]]
+  if(firstName&&normalizeGear(name)===normalizeGear(firstName)){
+   trace('Unverified',1,[ids[i],typeIds[i]])
+   if(prep?.model)prep.ambiguous=name.trim()
+   return
+  }
+  const saved=cachedName(i,channel(i))
+  if(saved&&normalizeGear(saved)!==normalizeGear(name.trim())){
+   trace('Unverified',1,[ids[i],typeIds[i]])
+   if(prep?.model)prep.ambiguous=name.trim()
+   return
+  }
+  remember(i,channel(i),name.trim())
+ }else return
+ if(drawer.open)showGear()
+ if(sheet.open)drawSheet()
+ if([2,5,6].includes(page)&&!held&&!sheet.open)render()
+}
+function channelButton(i){
+ const c=channel(i)
+ return `<span class="channel">${letters[c]||'–'}</span>`
+}
+function openChannels(i){
+ if(lastKnown()&&!cachedPreview){refresh();notice('Waiting for FM3');return}
+ if(live&&!blocks[i]?.count){notice('No channel data for this block');return}
+ selected=i
+ drawSheet()
+ sheet.showModal()
+ if(live){refresh();askFM3(11,ids[i],127);if(!data.performance)readName(i)}
+}
+sheet.onclose=()=>{if(scanning)scanning.stop=true;selected=-1;render()}
+function drawSheet(){
+ const i=selected,c=channel(i),count=live?blocks[i]?.count||0:4
+ const caption=live?(!feedback?'Connect both MIDI directions.':!count?'No channel report yet. Check this block exists and refresh.':data.performance?'Performance mode uses saved names. Use Set up → Discover models or refresh this channel.':'The FM3 reports the active channel’s model. Cached names are rechecked on selection.'):'Tap a channel to use its model in this scene.'
+ sheet.innerHTML=`<div class="row"><h2 class="sp">${label(i)} · Channels</h2><button onclick="sheet.close()">Close</button></div>
+ <p>${caption}</p>
+ <div class="options">${Array.from(letters,(l,j)=>`<button class="${j===c?'on':''}" aria-pressed="${j===c}" ${j>=count||scanning?'disabled':''} onclick="chooseChannel(${j})"><b>${l}</b>${j<count&&!data.classic?artwork(identify(i,j).item):''}<span>${j>=count?'Unavailable':safe(gearLabel(i,j)||readState(i,j))}${j<count&&identify(i,j).item?'<span>'+safe(model(i,j))+'</span>':''}</span>${j===c?' ✓':''}</button>`).join('')}</div>
+ <button ${scanning?'disabled':''} onclick="openGear(selected)">Gear library</button>
+ ${live&&count>1&&typeIds[i]!=null?'<button onclick="if(scanning)scanning.stop=true;else scanChannels()">'+(scanning?'Stop scan · '+letters[scanning.target]:'Scan all channels')+'</button>':''}
+ ${live?'<button onclick="if(!scanning){delete boardReads[selected];delete pending[selected];delete known[selected]?.[channel(selected)];refresh();askFM3(11,ids[selected],127);readName(selected);drawSheet()}">Refresh from FM3</button>':''}`
+}
+function chooseChannel(ch){
+ const i=selected
+ if(live){
+  if(!online()||!blocks[i]||ch>=blocks[i].count)return
+  if(lastKnown()){
+   const slot=data.p,scene=data.s
+   askFM3(19)
+   setTimeout(()=>{
+    if(!sheet.open||selected!==i||data.p!==slot||data.s!==scene)return
+    if(lastKnown()){notice('No fresh block status · channel unchanged');return}
+    chooseChannel(ch)
+   },400)
+   return
+  }
+  if(scanning)return
+  selectChannel(i,ch)
+  notice('Requested '+label(i)+' '+letters[ch])
+ }else (data.channels[key()]??={})[i]=ch
+ sheet.close()
+}
+function stopHold(){clearTimeout(held?.timer);held=null}
+main.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('[data-block]')
+ if(!b||!e.isPrimary||e.button!==0)return
+ stopHold()
+ held={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{
+  held=null;b.dataset.suppress='yes';openChannels(+b.dataset.block)
+ },500)}
+ delete b.dataset.suppress
+})
+main.addEventListener('pointermove',e=>{
+ if(held&&Math.hypot(e.clientX-held.x,e.clientY-held.y)>12)stopHold()
+})
+for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,stopHold)
+main.addEventListener('contextmenu',e=>{if(e.target.closest('[data-block]'))e.preventDefault()})
+main.addEventListener('click',e=>{
+ const b=e.target.closest('[data-block]')
+ if(b?.dataset.suppress||sheet.open){e.stopImmediatePropagation();e.preventDefault()}
+},true)
+main.addEventListener('keydown',e=>{
+ const b=e.target.closest('[data-block]')
+ if(b&&e.key==='ArrowDown'){e.preventDefault();openChannels(+b.dataset.block)}
+})
+let loopFlags=null,loopTime=0,demoLoop=0,loopArmed=false,loopSent=0,loopCheck=0
+const loopNames=['Record / Dub','Play / Stop','Undo','Once','Reverse','Half speed']
+const hasLoop=()=>!!blocks[ids.indexOf(166)]
+let clock
+function resetClock(){
+ clock={flags:null,start:null,length:0,pos:0,at:performance.now(),marker:-Infinity}
+}
+resetClock()
+const recording=v=>!!(v&1)&&!(v&4)
+function progressAt(t){
+ const {flags,length,at,pos}=clock
+ if(!length||!(flags&14)||recording(flags))return pos
+ const x=pos+(t-at)/length*(flags&16?-1:1)*(flags&32 ? 0.5 : 1)
+ return flags&8?Math.min(1,Math.max(0,x)):x-Math.floor(x)
+}
+function transport(v){
+ const t=performance.now()
+ if(live&&Date.now()-loopTime>1800)resetClock()
+ const old=clock.flags
+ if(old===v)return
+ clock.pos=progressAt(t);clock.at=t
+ if(recording(v)&&!recording(old)){
+  clock.start=live&&old===null?null:t;clock.length=0;clock.marker=-Infinity
+ }else if(!recording(v)&&recording(old)&&clock.start!=null){
+  clock.length=t-clock.start;clock.start=null;clock.pos=0
+ }
+ if(!(v&14)||!(old&14)){clock.pos=v&16?1:0;clock.marker=-Infinity}
+ clock.flags=v
+}
+function loopLabel(v){
+ return v==null?'No looper report':v&4?'Overdub':v&1?'Recording':v&8?'Play once':v&2?'Playing':'Stopped'
+}
+function paintPosition(){
+ const mini=$('#loopMini'),bar=$('#position')
+ if(!mini&&!bar)return
+ const t=performance.now(),v=live?(!hasLoop()||Date.now()-loopTime>1800?null:loopFlags):demoLoop
+ const direct=live&&v!=null&&t-clock.marker<800
+ const valid=v!=null&&!recording(v)&&(direct||clock.length>0)
+ const fraction=valid?(direct?clock.pos:progressAt(t)):0
+ const percent=Math.round(fraction*100)+'%'
+ const tint=v==null?'#a4a8b2':v&4?'#ffba65':v&1?'#ff819e':v&10?'var(--g)':'#a4a8b2'
+ const root=mini||bar
+ root.style.setProperty('--progress',fraction*100+'%')
+ root.style.setProperty('--lc',tint)
+ const fmt=ms=>String(Math.floor(ms/60000)).padStart(2,'0')+':'+(ms%60000/1000).toFixed(1).padStart(4,'0')
+ if(mini){
+  const strip=$('#stageProgress')
+  strip.hidden=!valid||!(v&14)
+  strip.style.setProperty('--progress',fraction*100+'%')
+  strip.style.setProperty('--lc',tint)
+  const state=v==null||!v&&!clock.length?'':loopLabel(v)
+  mini.querySelector('span').textContent=state+(valid?' '+(direct?'':'~')+percent:'')
+ }else{
+  $('#clockFace').textContent=v==null?'—':recording(v)?(clock.start==null?'Recording in progress':fmt(t-clock.start)):valid?((direct?'FM3 ':live?'Est. ':'Demo ')+percent+(clock.length?' · ~'+fmt(clock.length*fraction)+' / '+fmt(clock.length):'')):'Position unavailable'
+  $('#loopState').style.color=tint
+ }
+}
+setInterval(()=>{if(!document.hidden&&[5,8].includes(page))paintPosition()},80)
+function looper(){
+ const pads=loopNames
+ return `<div class="tools"><button onclick="go(boardOrigin)">‹ ${boardOrigin===2?'Pedals':'Stage'}</button><h2 class="sp">Looper</h2><small>${live?'FM3':'Demo'}</small></div>
+ <div class="loopBody"><div><div id="loopState"></div><div id="clockFace"></div><div id="position"><i></i></div></div>
+ <div class="loopPads">${pads.map((x,i)=>`<button ${live?'disabled':''} onclick="${live?'pressLoop':'simulate'}(${i})">${x}</button>`).join('')}</div>
+ ${live?'<p id="loopHint"></p><button id="armLoop" onclick="loopArmed=!loopArmed;drawLoop()">Enable controls</button>':'<p>Simulated transport · No audio recorded.</p><button onclick="demoLoop=0;resetClock();drawLoop()">Stop & reset demo</button>'}</div>`
+}
+function loopReady(){
+ return online()&&[5,8].includes(page)&&hasLoop()&&!lastKnown()&&loopFlags!=null&&Date.now()-loopTime<1800
+}
+function pressLoop(i){
+ if(!loopArmed||!loopReady()||![0,1,2,3,4,5].includes(i)||Date.now()-loopSent<250||loopTime<loopSent)return
+ loopSent=Date.now()
+ askFM3(15,0,i)
+ if(i===2)notice('Undo requested')
+ if(page===8)drawLoop()
+ setTimeout(()=>{if(page===8)askFM3(15,0,127)},110)
+}
+function simulate(i){
+ const flags=demoLoop&48
+ if(i===0)demoLoop=flags|(demoLoop&5?2:demoLoop&2?6:1)
+ if(i===1)demoLoop=flags|(demoLoop&2?0:2)
+ if(i===2){demoLoop&=~4;notice('Demo · Undo')}
+ if(i===3)demoLoop=flags|10
+ if(i>=4)demoLoop^=1<<i
+ transport(demoLoop)
+ if(page===8)drawLoop()
+}
+function drawLoop(){
+ let v=live?(Date.now()-loopTime>1800?null:loopFlags):demoLoop
+ $('#loopState').textContent=loopLabel(v)
+ paintPosition()
+ const pads=document.querySelectorAll('.loopPads button')
+ pads.forEach((b,i)=>b.classList.toggle('on',i===0?!!(v&5):i!==2&&!!(v&(1<<i))))
+ pads[0].textContent=v&4?'End dub':v&1?'End recording':v&2?'Overdub':'Record'
+ pads[1].textContent=v&2?'Stop':'Play'
+ if(!live)return
+ const ready=loopReady()
+ if(Date.now()-loopTime>1800||!hasLoop())loopArmed=false
+ $('#armLoop').disabled=!ready
+ $('#armLoop').textContent=loopArmed?'Lock controls':'Enable controls'
+ $('#loopHint').textContent=!blocks[ids.indexOf(166)]?'Waiting for Looper 1 in this preset.':!ready?'Waiting for fresh block and looper status.':loopArmed?'Record can replace your loop. Use Record to overdub during playback. Undo requests the last layer. The FM3 controls second-press behaviour.':'Monitor only · Enable controls to operate the FM3.'
+ pads.forEach((b,i)=>b.disabled=!loopArmed||loopTime<loopSent)
+ pads[1].textContent=v&2?'Stop':'Play / Stop'
+}
+setInterval(()=>{
+ if(!live||document.hidden||![5,8].includes(page)||sheet.open||check?.targetPending||scanning)return
+ if(page===8&&Date.now()-loopCheck>1900){loopCheck=Date.now();askFM3(19)}
+ if(page===8||hasLoop())askFM3(15,0,127)
+ if(page===8)drawLoop()
+ else if(Date.now()-loopTime>1800||!hasLoop())loopArmed=false
+},500)
+setInterval(()=>{
+ if(online()&&[5,8].includes(page)&&!document.hidden&&!sheet.open&&!check?.targetPending&&!scanning&&loopReady()&&(loopFlags&14))askFM3(25,166,14)
+},180)
+
+// The status dump identifies block instances, not their signal-chain order.
+const families=[
+ [46,'Comp',4],[50,'Graphic EQ',4],[54,'Param EQ',4],[58,'Amp',0],[62,'Cab',4],
+ [66,'Reverb',3],[70,'Delay',2],[74,'Multi Delay',2],[78,'Chorus',1],[82,'Flanger',6],
+ [86,'Rotary',5],[90,'Phaser',5],[94,'Wah',5],[98,'Formant',1],[102,'Volume',4],
+ [106,'Tremolo',1],[110,'Pitch',7],[114,'Filter',5],[118,'Drive',0],[122,'Enhancer',1],
+ [126,'Mixer',4],[130,'Synth',7],[134,'Vocoder',7],[138,'Megatap',2],[142,'Crossover',4],
+ [146,'Gate',4],[150,'Ring Mod',5],[154,'Band Comp',4],[158,'Ten-Tap',2],[162,'Resonator',7],
+ [166,'Looper',2],[170,'Tone Match',4],[174,'Analyzer',4],[178,'Plex Delay',2],
+ [191,'Multiplexer',4],[195,'IR Player',4]]
+const familyOf=[],instance=[],styleOf=[]
+for(const [first,name,style] of families){
+ const type=typeIds[ids.indexOf(first)]??({50:15,94:0,102:9,106:0,114:0,122:6,138:28,146:14,150:10,158:0})[first]
+ for(let k=0;k<4;k++){
+  let i=ids.indexOf(first+k)
+  if(i<0){i=ids.push(first+k)-1;typeIds[i]=type}
+  familyOf[i]=name;instance[i]=k+1;styleOf[i]=style
+ }
+}
+const label=i=>live?familyOf[i]+' '+instance[i]:(i===8?'Amp':effects[i])+' 1'
+let awaiting={},activeSlot=null,activeName='',lastActive=0
+const liveTitle=()=>activeSlot===data.p&&activeName?safe(activeName):'Preset '+num(data.p)
+const titleName=()=>live?liveTitle():nameOf(data.p)
+function stageBlocks(){
+ if(!live)return pedalIds().map(stomp).join('')
+ if(!readAt)return '<button class="statusRead" onclick="refresh()">Read FM3 blocks</button>'
+ const list=pedalIds().filter(i=>!data.hideCab||familyOf[i]!=='Cab')
+ if(!list.length&&data.hideCab&&pedalIds().length)return '<span class="statusRead">Cab hidden · Set up</span>'
+ if(!list.length)return '<span class="statusRead">No pedals reported</span>'
+ return list.map(stomp).join('')
+}
+function bypassStatus(i,on){
+ if(!awaiting[i])return
+ if(awaiting[i].on===on||Date.now()-awaiting[i].time>1600){
+  if(awaiting[i].on!==on)notice(label(i)+' · change not confirmed')
+  delete awaiting[i]
+ }
+}
+function switchFX(i){
+ if(!live){data.fx[key()]=mask()^(1<<i);render();return}
+ const block=blocks[i]
+ if(!online()||!block||(lastKnown()&&!(cachedPreview&&check?.kind==='scene'))){refresh();notice('Refreshing blocks · tap again');return}
+ quietUntil=Date.now()+420
+ const target=!(awaiting[i]?.on??block.on)
+ awaiting[i]={time:Date.now(),on:target}
+ const request=awaiting[i]
+ setTimeout(()=>{if(awaiting[i]===request){delete awaiting[i];refresh();if([2,5].includes(page))render()}},1650)
+ // Respect an explicit legacy CC assignment on the first instance.
+ if((i<8||ids[i]===94)&&data.bypass[i]&&data.bypass[i]!==data.cc)midi(176,data.bypass[i],target?127:0)
+ else askFM3(10,ids[i],target?0:1)
+ if(familyOf[i]==='Wah'){
+  const action=awaiting[i]
+  setTimeout(()=>{if(awaiting[i]===action)askFM3(10,ids[i],127)},60)
+  setTimeout(()=>{
+   if(awaiting[i]!==action)return
+   delete awaiting[i]
+   notice(label(i)+' not confirmed · Check Auto-Engage or Set up → Wah CC')
+   if([2,5].includes(page))render()
+  },1450)
+ }
+ refresh(110);render()
+}
+function stomp(i){
+ const style=styleOf[i],c=colors[[2,1,0,3,4,5,6,7][style]]
+ const on=live?(awaiting[i]?.on??blocks[i]?.on):!!(mask()&(1<<i))
+ const glyph={Cab:'M3 3h18v18H3zM12 6a6 6 0 1 0 .1 0M12 11a1 1 0 1 0 .1 0',Gate:'M3 4v16M21 4v16M3 12h4l3-6 4 12 3-6h4',Wah:'M2 15l18-9 2 4-18 9zM10 19h11',Looper:'M20 10a8 8 0 1 0-1 7M20 4v6h-6'}[familyOf[i]]||symbols[style]
+ const text=live?label(i):i===4?'Comp':effects[i]
+ const art=page===5&&!data.classic?artwork(identify(i).item):''
+ return `<button data-block="${i}" class="stomp ${on?'lit':''}" style="--c:#${c};--tone:#${c}38" aria-pressed="${!!on}" onclick="switchFX(${i})">${parallelMark(i)}${channelButton(i)}
+ ${art||`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${glyph}"/></svg>`}
+ ${text}<em>${live&&data.autoWah&&familyOf[i]==='Wah'?'AUTO · ':''}${on?'● ON':'OFF'}</em></button>`
+}
+// Allow foreground reads to finish before starting another pass.
+let lastWatch=0
+setInterval(()=>{
+ if(quiet()||prep||!online()||scanning||channelJob||gridBusy()||ampRead?.until>Date.now()||document.hidden||![0,2,5,6].includes(page)||held||sheet.open)return
+ const now=Date.now()
+ if([2,5,6].includes(page)){
+  if(!check&&(!namesJob||namesJob.fn===14))askFM3(19)
+ }
+ if(check||namesJob)return
+ if(now-lastWatch>=2300){
+  lastWatch=now
+  checkLink('watch',-1,100)
+ }
+},850)
+function stage(){
+ const amp=(!live||blocks[8])?identify(8):{}
+ const picture=data.classic?'':artwork(amp.item,true)
+ const wideFocus=amp.item?.shape==='combo'?16:amp.item?.shape==='mark'?38:41
+ const focus=amp.item?.shape==='combo'?24:amp.item?.shape==='mark'?40:54
+ const ampText=live&&!blocks[8]?'':safe(gearLabel(8)||'Amp 1 · Model unknown')+(live?' · '+(blocks[8].on?'On':'Off'):'')
+ return `<div class="tools"><button onclick="go(0)">‹ Grid</button><small class="sp" id="stageStatus"></small><button id="loopMini" onclick="go(8)">Looper<span></span><i></i></button><button onclick="go(6)" title="Routing" class="${live&&routing.length?'on':''}">Flow${live&&gridAttempt&&!gridBusy()&&!routing.length?' ?':''}</button><button onclick="go(7)">Tuner</button></div>
+ <div class="rack ${live?'discovered':''}">${stageBlocks()}</div>
+ <div class="stageTitle"><strong>${num(data.p)}</strong><h1 class="sp"><small>Preset</small> ${titleName()}</h1>${arrows('preset((data.p+511)%512)','preset((data.p+1)%512)')}</div>
+ <div class="amp"><div id="stageProgress" hidden><i></i></div><button ${live&&!blocks[8]?'disabled style="opacity:1"':'onclick="openChannels(8)" data-block="8"'} class="head ${picture?'photo':''}" style="--wide-focus:${wideFocus}%;--focus:${focus}%;--c:#${colors[data.s]}">${picture||'<div class="valves"><i></i><i></i><i></i><i></i></div>'}<div class="caption"><small>Scene 0${data.s+1}</small><b>${sceneTitle(data.s)}</b><div class="model">${ampText}</div></div>${live&&!blocks[8]?'':channelButton(8)}</button>
+ <button class="beat" style="--period:${60/bpm}s" onclick="tempo();this.style.setProperty('--period',60/bpm+'s');const light=this.querySelector('i');light.style.animation='none';void light.offsetWidth;light.style.animation=''"><i></i><b id="tempo">${bpm}</b><small>Tap BPM</small></button></div>
+ <div class="switches">${colors.map((c,i)=>`<button style="--c:#${c};--shade:#${c}55" class="tile ${data.s===i?'active':''}" aria-pressed="${data.s===i}" onclick="scene(${i})">${wave(i)}<b>0${i+1}</b>${data.s===i?'<span class="check">✓</span>':''}${sceneTitle(i)}</button>`).join('')}</div>`
+}
+function flow(){
+ const chain=['Input',4,0,'Amp','Cab',7,5,1,6,2,3,'Output']
+ return `<div class="tools"><button onclick="go(boardOrigin)">‹ ${boardOrigin===2?'Pedals':'Stage'}</button><h2 class="sp">Signal flow</h2><button onclick="go(7)">Tuner</button></div>`+
+ (live?liveFlow():title()+`<p>Demo routing · Scene ${data.s+1} · ${scenes[data.s]}<br>Follow the arrows. Tap an effect to bypass or enable it.</p><div class="route">${chain.map((x,i)=>{
+ const left=Math.floor(i/3)%2,down=i%3===2,col=left?3-i%3:1+i%3
+ return `<div class="${down?'down':left?'left':''}" style="grid-column:${col};grid-row:${1+Math.floor(i/3)}">${typeof x==='number'?stomp(x):`<button class="fixed" ${x==='Amp'?'onclick="go(3)"':'disabled style="opacity:1"'}>${x}<small>${x==='Amp'?'Edit':x==='Cab'?'4 × 12':x==='Input'?'Guitar':'Main'}</small></button>`}${i===11?'':`<span>${down?'↓':left?'←':'→'}</span>`}</div>`
+ }).join('')}</div>`)
+}
+let feedback=false,requested=false,expiry,pressed=null,lastStream=0,lastPoll=0,ignoreUntil=0
+function power(on){
+ if(!live||page!==7)return
+ clearTimeout(expiry)
+ requested=on;pressed=on;lastStream=lastPoll=0;ignoreUntil=on?0:Date.now()+550
+ Rig.tunerPower(on)
+ render()
+ if(on)waitForPitch()
+}
+function tuner(){
+ return `<div class="tools"><button onclick="go(previous)">‹ Back</button><h2 class="sp">FM3 tuner</h2><small>${live?'MIDI':'Demo'}</small></div>
+ <div class="tune"><div class="panel">
+ <small id="source">${!live?'Simulated reading':pressed===false?'Off requested':requested?'Waiting for FM3':'Listening for FM3'}</small><b id="note">—</b>
+ <div class="meter"><i hidden id="needle"></i></div><div class="row"><small>♭ Flat</small><small class="sp">In tune</small><small>Sharp ♯</small></div>
+ <h2 id="reading">${live&&!feedback?'No MIDI return port':'No reading'}</h2></div>
+ ${live?`<div class="row">${[true,false].map(on=>`<button id="power${on}" class="sp ${pressed===on?'on':''}" aria-pressed="${pressed===on}" onclick="power(${on})">Tuner ${on?'on':'off'}</button>`).join('')}</div>
+ <p>${requested?'Leaving sends Off. ':''}On / Off shows your selection. Live readings confirm tuner data. Enable Send Realtime SysEx on the FM3. FM3 mute settings apply.</p>`:
+ '<label>Simulate an A string<input aria-label="Demo tuning" type="range" min="0" max="127" value="63" oninput="meter(0,5,+this.value)"></label><p>Connect the FM3 and enable MIDI output to see its built-in tuner.</p><button onclick="go(4)">MIDI setup</button>'}</div>`
+}
+function waitForPitch(){
+ clearTimeout(expiry)
+ expiry=setTimeout(()=>{
+  if(page!==7||!live)return
+  if(!requested&&pressed===true){pressed=null;render()}
+  $('#source').textContent='Waiting for FM3'
+  $('#needle').hidden=true;$('#note').textContent='—'
+  $('#reading').textContent='No recent reading'
+ },1200)
+}
+function frequency(d){
+ if(!requested||page!==7||d.length<11||Date.now()-lastStream<650)return
+ const f=new DataView(new ArrayBuffer(4))
+ f.setUint32(0,d[6]|d[7]<<7|d[8]<<14|d[9]<<21|d[10]<<28)
+ const hz=f.getFloat32(0)
+ if(!Number.isFinite(hz)||hz<0||hz>5000)return
+ waitForPitch()
+ $('#source').textContent='FM3 · Frequency · A4 = 440 Hz'
+ if(hz<15){
+  $('#note').textContent='—';$('#needle').hidden=true
+  $('#reading').textContent='Play one string'
+  return
+ }
+ const n=69+12*Math.log2(hz/440),k=Math.round(n),cents=Math.round((n-k)*100)
+ meter((k+3)%12,0,Math.round((cents+50)*1.27))
+ $('#note').textContent+=Math.floor(k/12)-1
+ $('#reading').textContent=hz.toFixed(1)+' Hz · '+(cents>0?'+':'')+cents+' cents'
+}
+setInterval(()=>{
+ if(page!==7||!online()||!requested||document.hidden||Date.now()-lastStream<650)return
+ if(Date.now()-lastPoll>=125){lastPoll=Date.now();window.Rig?.tunerRead?.()}
+},140)
+function meter(note,string,fine){
+ const needle=$('#needle')
+ needle.hidden=false
+ const centered=fine===63||fine===64
+ needle.style.left=(centered?50:fine*100/127)+'%'
+ needle.style.color=$('#note').style.color=centered?'var(--g)':'#ffb567'
+ $('#note').textContent=['A','B♭','B','C','C♯','D','E♭','E','F','F♯','G','A♭'][note]
+ $('#reading').textContent='String '+string+' · '+(centered?'In tune':fine<63?'Flat':'Sharp')
+}
+function report(note,string,fine){
+ if(!live||page!==7||Date.now()<ignoreUntil)return
+ if(pressed!==true){pressed=true;render()}
+ lastStream=Date.now()
+ meter(note,string,fine)
+ $('#source').textContent='FM3 · Live SysEx'
+ waitForPitch()
+}
+function backView(){
+ if(planner.open){if(!prep)planner.close();else if(prep.lab)prep.stop=true;return true}
+ if($('#portrait').open){$('#portrait').close();return true}
+ if(drawer.open){drawer.close();return true}
+ if(sheet.open){sheet.close();return true}
+ if(!page)return false
+ if(page===2&&arranging){boardView(false,pinnedOnly);return true}
+ go(page===7?previous:page===6||page===8?boardOrigin:0)
+ return true
+}
+
+function render(){
+ main.classList.toggle('boardPage',page===2)
+ const boardY=$('.boardList')?.scrollTop||0
+ document.body.classList.toggle('full',page>=5)
+
+ const flowX=$('.liveFlow')?.scrollLeft||0
+ let rackY=$('.rack')?.scrollTop||0,y=main.scrollTop,l=$('.list')?.scrollTop||0
+ $('#badge').textContent=live?'● MIDI OUT':'● Demo'
+ $('nav').innerHTML=['Gig','Presets','Pedals','Editor','Set up'].map((a,i)=>`<button class="${page===i?'active':''}" onclick="go(${i})">${icon(i)}${a}</button>`).join('')
+ main.innerHTML=live&&page===3?'<h2>Demo feature</h2><p>Amp editing is simulated. Switch to demo to experiment.</p><button onclick="toggleOutput()">Return to demo</button>':[gig,library,pedals,editor,config,stage,flow,tuner,looper][page]()
+ if(page===8)drawLoop()
+ if(page===5)paintPosition()
+ if(page===7&&!live)meter(0,5,63)
+ if(page===1){$('input').value=query;rows();$('.list').scrollTop=l}
+ if(page===4){$('#dest').textContent=output?output+(feedback?' · Return port open':' · No return port'):'No destination';$('#src').textContent=input||'No controller'}
+ if($('.boardList'))$('.boardList').scrollTop=boardY
+ if($('.rack'))$('.rack').scrollTop=rackY
+ if($('.liveFlow'))$('.liveFlow').scrollLeft=flowX
+ main.scrollTop=y;showLink();save()
+}
+render()
+openArtDB()
+</script></html>
